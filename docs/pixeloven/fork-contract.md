@@ -12,7 +12,8 @@
 [ADR-0013](../adr/0013-archived-captain-hold-completion.md),
 [ADR-0016](../adr/0016-persona-themed-at-the-edge.md),
 [ADR-0018](../adr/0018-security-policy-file.md), which claims `.github/SECURITY.md` and no upstream hunk, and
-[ADR-0019](../adr/0019-crew-machine-level-delivery.md), which claims a `po-*` helper and no upstream hunk.
+[ADR-0019](../adr/0019-crew-machine-level-delivery.md), which claims a `po-*` helper and no upstream hunk, and
+[ADR-0042](../adr/0042-navigator-reorganisation-tool.md), which claims the navigator reorganisation helper and no upstream hunk.
 [ADR-0041](../adr/0041-bug-fix-carries-in-one-register.md) amends ADR-0001 so that a bug fix to an upstream file is a carry recorded in the carry register rather than a new ADR.
 [ADR-0014](../adr/0014-stale-lock-publication-serialization.md)'s stale-lock exception was withdrawn and carries no hunks.
 [ADR-0015](../adr/0015-companion-tools-from-upstream-sources.md) superseded the companion-distribution exception of
@@ -45,8 +46,8 @@ git diff 6789876442d0fb6da9f70d86399a2930c5073ae2..main
 |---|---|---|
 | Runtime backends | `bin/backends/` | new adapter files only |
 | Skills | `.agents/skills/po-*` | the `po-` prefix exists so upstream can never collide with us |
-| Fork scripts | `bin/po-*` | claimed by ADR-0016 for the persona theme helper; ADR-0019 adds the `crew` delivery helper, ADR-0040 the Herdr crew regroup library, and ADR-0041 the carry register helper |
-| Fork tests | `tests/po-*` | claimed by ADR-0016, ADR-0019, and ADR-0040, and holding ADR-0041's carry register tests; upstream's runner picks them up by name |
+| Fork scripts | `bin/po-*` | claimed by ADR-0016 for the persona theme helper; ADR-0019 adds the `crew` delivery helper, ADR-0040 the Herdr crew regroup library, ADR-0041 the carry register helper, and ADR-0042 the navigator reorganisation tool |
+| Fork tests | `tests/po-*` | claimed by ADR-0016, ADR-0019, ADR-0040, and ADR-0042, and holding ADR-0041's carry register tests; upstream's runner picks them up by name |
 | Documentation | `docs/pixeloven/` | |
 | Decisions | `docs/adr/` | |
 | CI we own | `.github/workflows/pixeloven-*.yml` | |

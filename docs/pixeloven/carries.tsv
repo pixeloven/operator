@@ -61,6 +61,7 @@ path	bin/fm-dod-lib.sh	ADR-0016	decision	-	the persona hunks, held by A9
 path	docs/documentation-audiences.json	ADR-0016	decision	-	audience entry for the po-theme skill
 path	.github/SECURITY.md	ADR-0018	decision	-	security policy
 path	docs/documentation-audiences.json	ADR-0019	decision	-	audience entries for the po-crew pages
+path	docs/documentation-audiences.json	ADR-0042	decision	-	audience entries for the po-navigator pages
 path	tests/fm-calm-pi-extension.test.sh	ADR-0020	decision	-	theme-module fixture copies
 path	docs/configuration.md	ADR-0022	decision	-	delivery lane GitHub credential helper section
 path	bin/fm-pr-merge.sh	ADR-0023	sync	-	repeatable --allow-red waiver
