@@ -498,6 +498,10 @@
       "audience": "maintainer-architecture"
     },
     {
+      "path": "docs/adr/0042-navigator-reorganisation-tool.md",
+      "audience": "maintainer-architecture"
+    },
+    {
       "path": "docs/adr/README.md",
       "audience": "maintainer-architecture"
     },
@@ -656,6 +660,10 @@
     {
       "path": "docs/pixeloven/identity.md",
       "audience": "public-product"
+    },
+    {
+      "path": "docs/pixeloven/navigator-reorg.md",
+      "audience": "operator-current"
     },
     {
       "path": "docs/pixeloven/persona-themes.md",
@@ -907,6 +915,10 @@
     },
     {
       "path": ".agents/skills/po-crew/SKILL.md",
+      "audience": "agent-runtime"
+    },
+    {
+      "path": ".agents/skills/po-navigator/SKILL.md",
       "audience": "agent-runtime"
     },
     {

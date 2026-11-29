@@ -53,6 +53,7 @@ Use [`_template.md`](_template.md).
 | [0039](0039-carry-secondmate-occupant-check.md) | Carry the secondmate endpoint occupant check until a sync brings it | Accepted | A navigator's recorded Herdr pane read alive while it hosted the primary session; self-retiring local carry |
 | [0040](0040-carry-secondmate-crew-regroup.md) | Carry the Herdr regroup of a relaunched secondmate's crew until a sync brings it | Accepted | Pull request #78: a relaunched navigator's crew stayed under another parent; self-retiring local carry |
 | [0041](0041-bug-fix-carries-in-one-register.md) | Bug-fix carries are rows in one carry register | Accepted | Architecture review of upstream synchronization; amends ADR-0001 and ADR-0020 |
+| [0042](0042-navigator-reorganisation-tool.md) | Navigators are reorganised with one PixelOven tool, starting with inventory and move | Accepted | Navigator rename and reorganisation design; the operator's decisions of 2026-11-27 and 2026-11-28 |
 
 Exceptions to ADR-0017's go-public criteria that the operator has approved are recorded in
 [`0017-go-public-exceptions.md`](0017-go-public-exceptions.md).
