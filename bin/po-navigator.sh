@@ -52,7 +52,8 @@
 #   request for a navigator <from>; Relay not enabled in the main home; item
 #   bodies indented by two spaces; a report folder that already exists in <to>
 #   with different contents; an item carrying both a hold and a separate open
-#   decision of its own, or a non-captain hold plus an open decision.
+#   decision of its own, or a non-captain hold plus an open decision; a
+#   navigator end named by an unfinished rename (resume that rename first).
 #   Steps, journaled one line each in state/po-navigator/<op>.journal of the
 #   main home:
 #     1. snapshot the whole task force to <op>.before.json and write the plan
@@ -115,7 +116,8 @@
 #   steering message, no pending handoff, nudge, or config re-read retry, no
 #   queued notification naming it, no spawn, relaunch, check, reconcile, or
 #   cleanup running, and an unsettled last relaunch is refused. A herdr
-#   workspace that is live must carry one of <old>'s labels.
+#   workspace that is live must carry one of <old>'s labels. Neither name
+#   may be named by a different unfinished rename (resume that one first).
 #   Steps, journaled in state/po-navigator/<op>.journal of the main home:
 #     1. take the reorganisation, registry, handoff, liveness, and reconcile
 #        locks for both names (the watcher skips a mate whose liveness lock is
@@ -137,7 +139,8 @@
 #     4. re-key what names the id inside: endpoint_task_id= and tasktmp= in
 #        the endpoint record, task_id= and parent_status= in every request
 #        record (resolved ones too), the presentation-cursor row, and the
-#        `mate <old>:` pin line in config/secondmate-harness (comments stay);
+#        `mate <old>:` pin line in config/secondmate-harness, a space before
+#        the colon allowed as bin/fm-harness.sh does (comments stay);
 #     5. change the identity: the route line's id (summary and scope stay) and
 #        the home's .fm-secondmate-home marker;
 #     6. rename the recorded herdr workspace, by its recorded id, to the label
