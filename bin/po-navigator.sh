@@ -649,6 +649,7 @@ end_checks() {  # <name> -> sets the home path in REPLY
   local name=$1 ident
   if [ "$name" = main ]; then REPLY=$MAIN_ABS; return 0; fi
   valid_id "$name" || refuse "unsafe navigator id: $name"
+  unfinished_rename_guard "$name"
   is_route "$name" || refuse "$name is not main or a navigator route in $REG"
   ident=$(identity_json "$name")
   [ "$(jq -r .route <<<"$ident")" = local ] || refuse "$name is a remote navigator; this move handles local routes only (use bin/fm-backlog-handoff.sh for main to remote)"
@@ -658,6 +659,19 @@ end_checks() {  # <name> -> sets the home path in REPLY
   local file
   file=$(backlog_file "$REPLY")
   if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then refuse "$name's backlog is not a regular file: $file"; fi
+}
+
+# An unfinished rename (a journal with no complete row) owns both its names
+# until it is resumed: refuse any other operation that names either one.
+unfinished_rename_guard() {  # <name> [<journal to skip>]
+  local j p
+  for j in "$OPDIR"/rename-*.journal; do
+    [ -f "$j" ] && [ "$j" != "${2:-}" ] || continue
+    awk -F '\t' '$2 == "complete" { found = 1 } END { exit found }' "$j" || continue
+    p="${j%.journal}.plan.json"
+    { [ -f "$p" ] && jq -e --arg n "$1" '.old == $n or .new == $n' "$p" >/dev/null 2>&1; } || continue
+    refuse "$1 is named by the unfinished rename $(basename "$j" .journal); resume it first with: bin/po-navigator.sh rename $(jq -r .old "$p") $(jq -r .new "$p")"
+  done
 }
 
 items_key() {  # <item>... -> 8-hex digest of the sorted set
@@ -1189,7 +1203,7 @@ named_records() {  # <id>
     && printf 'cursor-row\tstate/.status-presentation-cursor row %s\n' "$id"
   { [ -e "$DATA/$id" ] || [ -L "$DATA/$id" ]; } && printf 'data\tdata/%s\n' "$id"
   { [ -e "$DATA/handoff/$id.outbox.md" ] || [ -L "$DATA/handoff/$id.outbox.md" ]; } && printf 'outbox\tdata/handoff/%s.outbox.md\n' "$id"
-  [ -f "$FM_HOME/config/secondmate-harness" ] && grep -qE "^[[:space:]]*mate[[:space:]]+$(printf '%s' "$id" | sed 's/[.]/[.]/g'):" "$FM_HOME/config/secondmate-harness" \
+  [ -f "$FM_HOME/config/secondmate-harness" ] && grep -qE "$(pin_ere "$id")" "$FM_HOME/config/secondmate-harness" \
     && printf 'pin\tconfig/secondmate-harness mate %s\n' "$id"
   { [ -e "$FM_HOME/config/secondmate-accounts/$id" ] || [ -L "$FM_HOME/config/secondmate-accounts/$id" ]; } \
     && printf 'pin\tconfig/secondmate-accounts/%s\n' "$id"
@@ -1354,7 +1368,7 @@ endpoint_json() {  # <id>
 rename_facts() {  # <id> <home>
   local id=$1 home=$2 status="$STATE/$1.status" cur="$STATE/.$1.open-decisions-cursor" row pin
   row=$(awk -F '\t' -v id="$id" '$1 == id { $1 = ""; sub(/^\t/, ""); print; exit }' OFS='\t' "$STATE/.status-presentation-cursor" 2>/dev/null || true)
-  pin=$(sed -n "s/^[[:space:]]*mate[[:space:]]\{1,\}$(printf '%s' "$id" | sed 's/[.]/[.]/g'):[[:space:]]*//p" "$FM_HOME/config/secondmate-harness" 2>/dev/null | tail -1)
+  pin=$(pin_value "$id")
   jq -nc --arg ssha "$(file_sha "$status")" --argjson sbytes "$(file_bytes "$status")" \
     --arg sident "$( [ -f "$status" ] && _fm_open_decisions_file_ident "$status" 2>/dev/null || true)" \
     --argjson decisions "$(decisions_json "$id")" --arg csha "$(file_sha "$cur")" \
@@ -1525,13 +1539,24 @@ cursor_row_rekey() {  # <old> <new>
   rewrite_file "$f" 'BEGIN { FS = OFS = "\t" } $1 == o { $1 = n } { print }' -v o="$1" -v n="$2"
 }
 
+# A mate's pin line in config/secondmate-harness, in bin/fm-harness.sh's
+# override grammar: `mate <id>` then optional space and a colon.
+pin_ere() {  # <id>
+  printf '^[[:space:]]*mate[[:space:]]+%s[[:space:]]*:' "$(printf '%s' "$1" | sed 's/[.]/[.]/g')"
+}
+
+pin_value() {  # <id>
+  sed -nE "s/$(pin_ere "$1")[[:space:]]*//p" "$FM_HOME/config/secondmate-harness" 2>/dev/null | tail -1
+}
+
 pin_rekey() {  # <old> <new>: the mate's line in config/secondmate-harness; comments stay as written
   local f="$FM_HOME/config/secondmate-harness"
   [ -f "$f" ] || return 0
   # shellcheck disable=SC2016
   rewrite_file "$f" '
-    match($0, /^[[:space:]]*mate[[:space:]]+/) && index(substr($0, RLENGTH + 1), o ":") == 1 {
-      $0 = substr($0, 1, RLENGTH) n substr($0, RLENGTH + length(o) + 1)
+    match($0, /^[[:space:]]*mate[[:space:]]+/) {
+      p = RLENGTH; r = substr($0, p + 1)
+      if (index(r, o) == 1 && substr(r, length(o) + 1) ~ /^[[:space:]]*:/) $0 = substr($0, 1, p) n substr(r, length(o) + 1)
     }
     { print }' -v o="$1" -v n="$2"
 }
@@ -1725,7 +1750,7 @@ rename_plan_json() {  # <endpoint-json> <before.json>
   records=$(carry_plan_json "$OLD" "$NEW")
   requests=$(named_records "$OLD" | awk -F '\t' '$1 == "request" { sub(/^state\/pending-replies\//, "", $2); print $2 }' \
     | jq -Rsc 'split("\n") | map(select(length > 0))')
-  pin=$(sed -n "s/^[[:space:]]*mate[[:space:]]\{1,\}$(printf '%s' "$OLD" | sed 's/[.]/[.]/g'):[[:space:]]*//p" "$FM_HOME/config/secondmate-harness" 2>/dev/null | tail -1)
+  pin=$(pin_value "$OLD")
   jq -nc --arg op "$OP" --arg old "$OLD" --arg new "$NEW" --arg home "$NAV_HOME" --arg date "$(date -u +%Y-%m-%d)" \
     --argjson endpoint "$1" --arg want "$RENAME_WANT" \
     --argjson old_labels "$(printf '%s\n' "$RENAME_ACCEPT" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
@@ -1771,6 +1796,8 @@ cmd_rename() {
     [ -f "$j" ] || continue
     awk -F '\t' '$2 == "complete" { found = 1 } END { exit found }' "$j" && existing=$j
   done
+  unfinished_rename_guard "$OLD" "$existing"
+  unfinished_rename_guard "$NEW" "$existing"
   if [ -z "$existing" ] && ! is_route "$OLD" && is_route "$NEW" \
       && alias_rows | awk -F '\t' -v o="$OLD" -v n="$NEW" '$1 == o && $2 == n && $3 == "renamed" { f = 1 } END { exit !f }'; then
     printf 'already renamed: %s is now %s; nothing changed\n' "$OLD" "$NEW"

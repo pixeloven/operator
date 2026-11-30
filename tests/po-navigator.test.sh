@@ -36,6 +36,9 @@
 #     unsettled relaunch, disagreeing identity records, and the away posture
 #   - an interrupted rename resumes where it stopped, including after a failed
 #     restart, and a rename whose counts do not add up exits 3 before restarting
+#   - an unfinished rename refuses any other rename or move naming either of
+#     its names until it is resumed
+#   - a harness pin written with a space before its colon moves with the rename
 #   (tests/po-navigator-herdr-e2e.test.sh owns the real stop and restart.)
 #
 # Every home is a temporary lab home built here; no case reads or writes a
@@ -580,6 +583,47 @@ test_rename_interrupted_resumes() {
   pass "an interrupted rename keeps its journal and resumes where it stopped"
 }
 
+test_rename_spaced_pin() {
+  local out m resolved
+  rename_lab rpin
+  m="$LAB/main"
+  fake_lifecycle rpin >/dev/null; fake_send rpin >/dev/null
+  printf 'mate bridge : codex gpt-6.2-sol high\nmate studio: claude\n' > "$m/config/secondmate-harness"
+  resolved=$(FM_HOME="$m" "$ROOT/bin/fm-harness.sh" secondmate bridge) || fail "fm-harness could not read the pin"
+  out=$(pnr rpin rename bridge lattice 2>&1) || fail "rename failed: $out"
+  assert_contains "$out" "its pinned setting moves with it: codex gpt-6.2-sol high" "the spaced pin is planned"
+  assert_contains "$out" "nothing lost (verified)" "rename verifies"
+  assert_equals "$resolved" "$(FM_HOME="$m" "$ROOT/bin/fm-harness.sh" secondmate lattice)" "fm-harness resolves the same pin for lattice"
+  assert_no_grep "mate bridge" "$m/config/secondmate-harness" "no pin left under the old name"
+  pass "a pin written with a space before its colon moves with the rename"
+}
+
+test_unfinished_rename_guards_its_names() {
+  local out rc=0 m before
+  rename_lab rguard
+  m="$LAB/main"
+  fake_lifecycle rguard >/dev/null; fake_send rguard >/dev/null
+  printf 'printf "x\\n" > "%s/state/bridge.busy-gen"; printf "y\\n" > "%s/state/lattice.busy-gen"\n' "$m" "$m" > "$TMP_ROOT/rguard.on-stop"
+  out=$(pnr rguard rename bridge lattice 2>&1) || rc=$?
+  expect_code 3 "$rc" "interrupted rename"
+  rm -f "$m/state/lattice.busy-gen" "$TMP_ROOT/rguard.on-stop"
+  for args in "rename bridge venture" "rename studio lattice" "move bridge studio dot-b" "move studio bridge des-a"; do
+    rc=0; before=$(tree_digest "$LAB")
+    # shellcheck disable=SC2086
+    out=$(pnr rguard $args 2>&1) || rc=$?
+    expect_code 1 "$rc" "$args"
+    assert_contains "$out" "is named by the unfinished rename rename-bridge-lattice-" "$args names the unfinished rename"
+    assert_contains "$out" "resume it first with: bin/po-navigator.sh rename bridge lattice" "$args says how to resume"
+    assert_equals "$before" "$(tree_digest "$LAB")" "$args changed nothing"
+  done
+  out=$(pnr rguard rename bridge lattice 2>&1) || fail "resume failed: $out"
+  assert_contains "$out" "resuming rename-bridge-lattice-" "the same rename still resumes"
+  assert_contains "$out" "nothing lost (verified)" "resumed rename verifies"
+  out=$(pnr rguard rename lattice venture --dry-run 2>&1) || fail "dry run after completion failed: $out"
+  assert_not_contains "$out" "unfinished rename" "a completed rename no longer guards its names"
+  pass "an unfinished rename refuses other renames and moves of its names until it is resumed"
+}
+
 # A tasks-axi stand-in that hides dot-b from any listing of a backlog whose
 # home's marker says lattice: after the rename the counts no longer add up.
 hiding_tasks_axi() {  # <dir>
@@ -627,4 +671,6 @@ fm_test_run \
   test_rename_without_endpoint \
   test_rename_refusals_change_nothing \
   test_rename_interrupted_resumes \
+  test_rename_spaced_pin \
+  test_unfinished_rename_guards_its_names \
   test_rename_counts_that_do_not_add_up_fail
