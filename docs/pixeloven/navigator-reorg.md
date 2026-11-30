@@ -2,10 +2,10 @@
 
 Navigators are reorganised like teams in a human organisation: work moves to the home whose goal it serves, with nothing lost on the way.
 [ADR-0042](../adr/0042-navigator-reorganisation-tool.md) owns the decision, `bin/po-navigator.sh --help` owns the exact commands and steps, and the agent-only `po-navigator` skill owns when the spotter runs them.
-This page owns what the tool counts, what a move carries, and how to read its results.
+This page owns what the tool counts, what a move and a rename carry, and how to read their results.
 
 The tool runs only from the main home, in an attended session.
-This slice has `inventory` and `move`; rename, merge, split, and retirement come in later slices.
+It has `inventory`, `move`, and `rename`; merge, split, and retirement come in later slices.
 
 ## What a home counts
 
@@ -39,3 +39,28 @@ A move whose counts do not add up exits 3 with what failed, and the snapshots sh
 - Before moving work to a navigator, make sure that navigator has each item's project registered; the move refuses otherwise and names the project.
 - After a move that changes what a navigator owns, update its route's `projects:` list and scope under the secondmate-provisioning skill; the move names the gap but never edits routing text.
 - Reconcile pre-existing drift first when it touches the items being moved, so the before and after counts start clean.
+
+## What a rename carries
+
+A navigator's name lives in about fifteen main-home records that must all agree, so a rename changes them together, with the navigator stopped, in one command.
+
+| Thing | What happens to it |
+|---|---|
+| Its route, home marker, and endpoint record | the id changes; the summary, scope, and home stay |
+| Its status log | moves as one file with the same bytes, so its open decisions and every read position carry over and nothing replays as new |
+| Its steering inbox, read positions, relaunch ledger, and other keyed state | move to the new name |
+| Its past requests | re-keyed to the new name, resolved ones too |
+| Its charter folder and its harness and account pins | move to the new name; a pinned model and effort stay what they were |
+| Its workspace and tab | renamed to the new name's labels by their recorded ids |
+| Its backlog and its own home | untouched, because the home path holds no name |
+| History under the old name | kept as written; `data/navigator-aliases.md` in the main home maps old names to new |
+| Prose that says the old name | listed for a hand fix, never rewritten, because the old names are also repository, org, and product names |
+
+A rename refuses, and changes nothing, while the navigator has work in flight, unread messages, unanswered requests, or a pending handoff, while it runs on another machine, and when the new name is taken.
+The new name is one lowercase word; a name matching a repository the navigator owns is allowed with a warning.
+
+Every rename first prints its plan; `--dry-run` stops there.
+A real rename stops the navigator, changes the records, checks that nothing was lost, then restarts it once under the new name and tells it once that it was renamed.
+The restart reuses its recorded workspace: a pane with no agent is relaunched in place, and a pane that is gone is stood back up in the renamed workspace.
+A rename that stops partway says so, and running the same command again resumes it; one whose counts do not add up exits 3 before restarting anything, with the snapshots showing the difference.
+To undo a finished rename, rename back; the alias table allows it.

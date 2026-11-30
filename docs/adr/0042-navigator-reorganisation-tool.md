@@ -4,6 +4,7 @@
 - **Date:** 2026-11-28
 - **Deciders:** The operator
 - **Source:** the navigator rename and reorganisation design (recon report, 2026-11-27), reviewed and approved by the operator; the operator's decisions of 2026-11-27 and 2026-11-28
+- **Amended:** 2026-11-29 by [Amendment 1: rename](#amendment-1-rename-2026-11-29), under decision 7
 
 ## Context
 
@@ -52,3 +53,40 @@ The fork-contract workflow rejects any path outside the PixelOven namespaces and
 - **Keep moving items by hand with the inventory as proof.** Rejected by the operator: the hand path is the painful process this feature exists to remove.
 - **Point moved items back at the old home's report folders.** Rejected because the reference breaks when that navigator is later wound down.
 - **Copy a moved decision's status line word for word.** Rejected because a held item in its new home is the same kind of record everywhere, and a raw line would be a second record of one call.
+
+## Amendment 1: rename (2026-11-29)
+
+### Context
+
+Step 2 of the reorganisation gives the navigators new names: fire-risk becomes venture, pixeloven becomes lattice, and harmony becomes platform.
+The operator approved the step-2 plan on 2026-11-29.
+A navigator's name is the identity triple plus about fifteen main-home records keyed by it, and a half-finished rename makes the watcher, the parent channel, and relaunch quietly skip that navigator.
+
+### Decision
+
+1. `bin/po-navigator.sh rename <old> <new>` is the second slice: one guarded command with the same journal, before and after snapshot, count check, and resume as `move`, and a `--dry-run` that prints the plan and changes nothing.
+2. A rename refuses, with a plain reason and nothing changed, when the navigator runs on another machine, has work in flight, has unread steering messages or unanswered requests, has a handoff, nudge, or notification still pending, or when the new name is taken.
+   The new name is one lowercase word and decision 6 applies: a repository the navigator owns is allowed with a warning, while a repository another home registers, an origin owner or org, a reserved word, and a name already in the alias table are refused.
+3. The navigator is stopped and restarted only through upstream's own lifecycle owners: `bin/fm-control.sh exit` before, and afterwards `bin/fm-control.sh relaunch` in the recorded endpoint, or the dead-navigator respawn (`bin/fm-spawn.sh <id> --secondmate`) when that endpoint is gone.
+   The rename holds both names' liveness locks throughout, so the watcher cannot relaunch the navigator mid-rename, and holds their spawn and control locks while records move.
+4. Every record carrying the name changes in one run: the route line's id, the home's marker, the endpoint record, the state files and read positions, the request records, the charter folder, and the harness and account pins.
+   Records move by rename, so the status log keeps its bytes and file identity, nothing replays as new, and no decision is lost or duplicated; the model setting moves with its pin.
+   Derived files the restart regenerates are dropped instead of carried.
+5. The recorded workspace and its tab are renamed by their recorded ids to the new name's labels, so the label always equals the name, as the design's open choice 1 recommended.
+6. Old names stay readable through the alias table `data/navigator-aliases.md` in the main home, one `- <old> -> <new> (renamed YYYY-MM-DD)` row per rename; history files are never rewritten.
+7. Prose that still says the old name (routing text, charters, preferences) is listed for a hand fix and never rewritten, because the old names are also repository, org, and product names.
+8. An interrupted rename resumes forward from its journal when the same command runs again, and the records are verified before the restart.
+   This replaces the design's automatic reverse on failure; undoing a finished rename is renaming back, which the alias table allows.
+9. This amendment also claims `tests/po-navigator-herdr-e2e.test.sh`.
+
+### Consequences
+
+Each live rename still needs its own operator go, and runs from an attended main-home session.
+A rename while work is in flight, a remote navigator, merge, split, and wind-down stay out of scope.
+A rename never renames a repository, org, or product.
+The restart prompts the navigator once that it was renamed; outcome rows, reports, and the status log keep the old name inside their history.
+
+### Verification
+
+`tests/po-navigator.test.sh` builds lab task forces and proves that a dry run writes nothing, that every refusal leaves the homes byte-identical, that the status log moves byte-identical as the same file with the decision fold for the new name equal to the old one's, that request records, pins, the steering inbox, and the read positions are re-keyed, that an interrupted rename resumes, and that a rename whose counts do not add up exits 3 without claiming success or restarting.
+`tests/po-navigator-herdr-e2e.test.sh` proves against a real lab Herdr session that the restart reuses the recorded workspace, tab, and pane, renames them, keeps the pinned setting, and that with the pane gone the respawn lands in the same workspace rather than minting a second one.
