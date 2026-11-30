@@ -1,0 +1,6 @@
+1..4
+ok - real herdr: a lab navigator is spawned in its own workspace w1 (2ndmate-navold1921567) and left agent-free
+ok - real herdr: the rename stops the navigator and relaunches it under its new name
+ok - real herdr: the relaunch reused the recorded workspace, tab, and pane, renamed them, and kept the pinned setting
+ok - real herdr: with its pane gone, a rename back respawns the navigator in its recorded workspace
+FM_TEST_COMPLETE

@@ -1,0 +1,19 @@
+1..17
+ok - inventory counts every home, filters candidates, and writes nothing
+ok - inventory reports drift as already present
+ok - move --dry-run prints the plan and writes nothing
+ok - a navigator-to-main move carries decisions and report folders and verifies
+ok - a navigator-raised decision becomes a captain hold in the receiving navigator
+ok - a main-to-navigator move publishes the held decision and tells a live receiver
+ok - every refused move changes nothing
+ok - an interrupted move keeps its journal and resumes
+ok - a move whose counts do not add up never reports success
+ok - rename --dry-run prints the plan, warns on an owned repository name, and writes nothing
+ok - a rename carries every record, keeps the status log and decisions, re-keys requests and pins, and restarts once
+ok - a navigator with no endpoint record is renamed without a stop or restart
+ok - every refused rename changes nothing and names its reason
+ok - an interrupted rename keeps its journal and resumes where it stopped
+ok - a pin written with a space before its colon moves with the rename
+ok - an unfinished rename refuses other renames and moves of its names until it is resumed
+ok - a rename whose counts do not add up exits 3 without claiming success
+FM_TEST_COMPLETE

@@ -1,0 +1,75 @@
+$ cat config/secondmate-harness
+# Bridge trial on Codex; remove this line to revert
+mate fire-risk: codex gpt-6.2-sol high
+mate studio: claude
+
+$ po-navigator.sh rename fire-risk venture --dry-run
+plan rename-fire-risk-venture-20261130: rename navigator fire-risk to venture
+  home: /tmp/po-navigator-tests.KapVoe/demo/fire-risk (unchanged)
+  open items 5 (held 1), open decisions 2, past requests 1 - all carry over
+  stops and restarts once on codex gpt-6.2-sol high; its pinned setting moves with it: codex gpt-6.2-sol high
+  status log moves as one file, unchanged (sha256 af88cf4edb3c)
+  records carried: 10 moved, 3 dropped for the restart to regenerate, 1 request record(s) re-keyed
+  records written: data/secondmates.md route, /tmp/po-navigator-tests.KapVoe/demo/fire-risk/.fm-secondmate-home, state/venture.meta, data/navigator-aliases.md, config/secondmate-harness, state/po-navigator/rename-fire-risk-venture-20261130.{journal,plan.json,before.json,after.json}
+dry run: nothing was changed
+[exit 0]
+
+# inject an interruption: the stop leaves a record under both names
+$ po-navigator.sh rename fire-risk venture
+plan rename-fire-risk-venture-20261130: rename navigator fire-risk to venture
+  home: /tmp/po-navigator-tests.KapVoe/demo/fire-risk (unchanged)
+  open items 5 (held 1), open decisions 2, past requests 1 - all carry over
+  stops and restarts once on codex gpt-6.2-sol high; its pinned setting moves with it: codex gpt-6.2-sol high
+  status log moves as one file, unchanged (sha256 af88cf4edb3c)
+  records carried: 11 moved, 3 dropped for the restart to regenerate, 1 request record(s) re-keyed
+  records written: data/secondmates.md route, /tmp/po-navigator-tests.KapVoe/demo/fire-risk/.fm-secondmate-home, state/venture.meta, data/navigator-aliases.md, config/secondmate-harness, state/po-navigator/rename-fire-risk-venture-20261130.{journal,plan.json,before.json,after.json}
+po-navigator: both state/fire-risk.busy-gen and state/venture.busy-gen exist; resolve that by hand before resuming
+po-navigator: rename-fire-risk-venture-20261130 stopped partway; its journal is /tmp/po-navigator-tests.KapVoe/demo/main/state/po-navigator/rename-fire-risk-venture-20261130.journal and re-running the same command resumes it
+[exit 3]
+
+# adversarial (review round 1): a different rename of the half-renamed navigator
+$ po-navigator.sh rename fire-risk lattice
+po-navigator: refused: fire-risk is named by the unfinished rename rename-fire-risk-venture-20261130; resume it first with: bin/po-navigator.sh rename fire-risk venture
+[exit 1]
+$ po-navigator.sh move fire-risk studio dot-b
+po-navigator: refused: fire-risk is named by the unfinished rename rename-fire-risk-venture-20261130; resume it first with: bin/po-navigator.sh rename fire-risk venture
+[exit 1]
+# lab tree digest unchanged by both refusals
+
+$ po-navigator.sh rename fire-risk venture   (resume)
+resuming rename-fire-risk-venture-20261130 from its journal
+venture (was fire-risk): 5 open items, 1 held, 2 open decisions, 1 past requests carried; restarted in its recorded endpoint; nothing lost (verified)
+told venture once that it was renamed
+prose that still says fire-risk, for a hand fix where it means the navigator (fire-risk may also be a repository, org, or product name):
+  data/captain.md:2:- Bridge items go to the fire-risk navigator first.
+  data/secondmates.md:1:- venture - fire-risk work (home: /tmp/po-navigator-tests.KapVoe/demo/fire-risk; scope: fire-risk things; projects: dotfiles, design, lattice; added 2026-11-01)
+  /tmp/po-navigator-tests.KapVoe/demo/fire-risk/data/charter.md:2:You are the fire-risk navigator.
+[exit 0]
+
+$ cat config/secondmate-harness
+# Bridge trial on Codex; remove this line to revert
+mate venture: codex gpt-6.2-sol high
+mate studio: claude
+$ fm-harness.sh secondmate venture
+codex
+$ cat data/navigator-aliases.md
+# Navigator aliases
+
+Old navigator names and the name each became.
+History written under an old name (status logs, outcome rows, reports) keeps that name; this table makes it readable.
+`bin/po-navigator.sh rename` writes a row; history is never edited to match.
+
+- fire-risk -> venture (renamed 2026-11-30)
+$ cat <nav>/.fm-secondmate-home
+venture
+$ ls state | grep -c fire-risk
+0
+$ lifecycle hook log
+stop fire-risk
+restart venture
+$ send log
+venture|You were renamed from fire-risk to venture on 2026-11-30. Your backlog, decisions, and past requests carried over unchanged; history written before today stays under fire-risk, and data/navigator-aliases.md in the main home maps the names. Run bin/fm-session-start.sh now so you pick up your new name.
+
+$ po-navigator.sh rename fire-risk venture  (rerun)
+already renamed: fire-risk is now venture; nothing changed
+[exit 0]
