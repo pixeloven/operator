@@ -22,6 +22,24 @@
 #     the away posture, and a run from a navigator home
 #   - a move interrupted partway exits 3, keeps its journal, and resumes
 #   - a move whose counts do not add up exits 3 and never reports success
+#   - rename --dry-run prints the plan, warns on a repository the navigator
+#     owns, and writes nothing
+#   - a rename moves the status log byte-identical as the same file with an
+#     equal decision fold, re-keys request records, the endpoint record, the
+#     presentation-cursor row, and the harness and account pins, moves the
+#     inbox, read positions, and charter folder, drops derived files, records
+#     the alias, lists prose for a hand fix without rewriting it, stops and
+#     restarts once, tells the navigator once, and a rerun reports it done
+#   - a navigator with no endpoint record is renamed without a stop or restart
+#   - refused renames change nothing: the naming rule, a taken name, unread
+#     messages, unanswered requests, work in flight, queued notifications, an
+#     unsettled relaunch, disagreeing identity records, and the away posture
+#   - an interrupted rename resumes where it stopped, including after a failed
+#     restart, and a rename whose counts do not add up exits 3 before restarting
+#   - an unfinished rename refuses any other rename or move naming either of
+#     its names until it is resumed
+#   - a harness pin written with a space before its colon moves with the rename
+#   (tests/po-navigator-herdr-e2e.test.sh owns the real stop and restart.)
 #
 # Every home is a temporary lab home built here; no case reads or writes a
 # live navigator home or the operator's main home.
@@ -313,6 +331,331 @@ test_counts_that_do_not_add_up_fail() {
   pass "a move whose counts do not add up never reports success"
 }
 
+# ---------------------------------------------------------------------------
+# rename
+# ---------------------------------------------------------------------------
+
+# A rename lab: the move lab with bridge's in-flight item finished, plus the
+# main-home records a launched navigator carries - an endpoint record, its
+# steering inbox, read positions, a presentation-cursor row, request records,
+# a harness pin with a comment, an account pin, a charter folder, derived
+# files, and prose naming it. bridge also owns a lattice repository.
+rename_lab() {  # <name>
+  local m
+  lab "$1"
+  m="$LAB/main"
+  ax "$LAB/bridge/data/backlog.md" "done" br-fly
+  printf -- '- lattice\n' >> "$LAB/bridge/data/projects.md"
+  sed -i 's/projects: dotfiles, design;/projects: dotfiles, design, lattice;/' "$m/data/secondmates.md"
+  printf 'resolved [key=old-q]: answered\n' >> "$m/state/bridge.status"
+  printf 'kind=secondmate\nendpoint_task_id=bridge\nwindow=fm-bridge\nhome=%s\nworktree=%s\nharness=codex\nmodel=gpt-6.2-sol\neffort=high\ntasktmp=/tmp/fm-bridge\n' \
+    "$(cd "$LAB/bridge" && pwd -P)" "$(cd "$LAB/bridge" && pwd -P)" > "$m/state/bridge.meta"
+  mkdir -p "$m/state/bridge.inbox/handled" "$m/state/bridge.git-hooks" "$m/data/bridge" "$m/config/secondmate-accounts/bridge"
+  printf 'old steer\n' > "$m/state/bridge.inbox/handled/001.msg"
+  printf 'hook\n' > "$m/state/bridge.git-hooks/pre-push"
+  chmod a-w "$m/state/bridge.git-hooks"
+  printf '{"hooks":"bridge"}\n' > "$m/state/bridge.claude-settings.json"
+  printf 'version=9:secondmate\noffset=12\nident=strong:1:2:3\n' > "$m/state/.bridge.open-decisions-cursor"
+  printf 'v2\tseen\n' > "$m/state/.seen-bridge_status"
+  printf 'v2\tsurfaced\n' > "$m/state/.hb-surfaced-bridge"
+  printf '1\tattempt\n' > "$m/state/.secondmate-relaunch-bridge"
+  printf 'v1\nident=x\n' > "$m/state/.bridge.home-appends"
+  printf 'fm-branch-outcome-index-v1\t1\t0\tx\n' > "$m/state/.bridge.branch-outcome-index"
+  printf 'bridge\tstrong:1:2:3\t40\t12\nstudio\tstrong:4:5:6\t0\t0\n' > "$m/state/.status-presentation-cursor"
+  printf 'schema=fm-pending-reply.v1\ncorr_id=aaaa\ntask_id=bridge\nparent_status=%s/state/bridge.status\nphase=resolved\n' \
+    "$(cd "$m" && pwd -P)" > "$m/state/pending-replies/aaaa"
+  printf 'schema=fm-pending-reply.v1\ncorr_id=cccc\ntask_id=studio\nparent_status=%s/state/studio.status\nphase=resolved\n' \
+    "$(cd "$m" && pwd -P)" > "$m/state/pending-replies/cccc"
+  printf '# Bridge trial on Codex; remove this line to revert\nmate bridge: codex gpt-6.2-sol high\nmate studio: claude\n' > "$m/config/secondmate-harness"
+  printf 'acct\n' > "$m/config/secondmate-accounts/bridge/claude-account"
+  printf '# charter brief for bridge\n' > "$m/data/bridge/brief.md"
+  printf '# Captain\n- Bridge items go to the bridge navigator first.\n' > "$m/data/captain.md"
+  printf '# Charter\nYou are the bridge navigator.\n' > "$LAB/bridge/data/charter.md"
+}
+
+# A lifecycle stand-in logging each call; "$TMP_ROOT/<lab>.restart-fails"
+# makes restart fail, and "$TMP_ROOT/<lab>.on-stop" runs inside stop.
+fake_lifecycle() {  # <lab-name> -> path of the hook
+  local hook="$TMP_ROOT/$1.lifecycle"
+  cat > "$hook" <<EOF
+#!/usr/bin/env bash
+printf '%s %s\n' "\$1" "\$2" >> "$TMP_ROOT/$1.lifecycle.log"
+if [ "\$1" = stop ] && [ -f "$TMP_ROOT/$1.on-stop" ]; then bash "$TMP_ROOT/$1.on-stop" || exit 1; fi
+if [ "\$1" = restart ] && [ -e "$TMP_ROOT/$1.restart-fails" ]; then echo "injected restart failure" >&2; exit 1; fi
+echo "restarted in its recorded endpoint"
+EOF
+  chmod +x "$hook"
+  printf '%s\n' "$hook"
+}
+
+fake_send() {  # <lab-name> -> path of the hook
+  local hook="$TMP_ROOT/$1.send"
+  # shellcheck disable=SC2016 # the hook expands its own arguments
+  printf '#!/usr/bin/env bash\nprintf "%%s|%%s\\n" "$1" "$2" >> "%s"\n' "$TMP_ROOT/$1.send.log" > "$hook"
+  chmod +x "$hook"
+  printf '%s\n' "$hook"
+}
+
+pnr() {  # <lab-name> <args...>: run the tool with the lab's lifecycle and send stand-ins
+  local name=$1
+  shift
+  PO_NAVIGATOR_LIFECYCLE="$TMP_ROOT/$name.lifecycle" PO_NAVIGATOR_SEND="$TMP_ROOT/$name.send" pn "$@"
+}
+
+test_rename_dry_run_writes_nothing() {
+  local out before
+  rename_lab rdry
+  fake_lifecycle rdry >/dev/null; fake_send rdry >/dev/null
+  before=$(tree_digest "$LAB")
+  out=$(pnr rdry rename bridge lattice --dry-run 2>&1) || fail "rename dry run failed: $out"
+  assert_contains "$out" "rename navigator bridge to lattice" "plan headline"
+  assert_contains "$out" "open items 5 (held 1), open decisions 2, past requests 1 - all carry over" "plan counts"
+  assert_contains "$out" "on codex gpt-6.2-sol high; its pinned setting moves with it: codex gpt-6.2-sol high" "plan names the pinned setting"
+  assert_contains "$out" "warning: lattice matches the lattice repository bridge owns" "owned repository warns"
+  assert_contains "$out" "dry run: nothing was changed" "dry-run footer"
+  assert_equals "$before" "$(tree_digest "$LAB")" "rename dry run wrote nothing"
+  [ ! -e "$TMP_ROOT/rdry.lifecycle.log" ] || fail "a dry run must not stop or restart anything"
+  pass "rename --dry-run prints the plan, warns on an owned repository name, and writes nothing"
+}
+
+test_rename_carries_every_record() {
+  local out m main_abs status_ident_before sha_before fold_before new_status
+  rename_lab rfull
+  m="$LAB/main"; main_abs=$(cd "$m" && pwd -P)
+  fake_lifecycle rfull >/dev/null; fake_send rfull >/dev/null
+  sha_before=$(sha256sum "$m/state/bridge.status" | cut -d' ' -f1)
+  status_ident_before=$(stat -c '%d:%i' "$m/state/bridge.status")
+  fold_before=$(bash -c '. "$1/bin/fm-classify-lib.sh"; status_open_decisions "$2" secondmate' _ "$ROOT" "$m/state/bridge.status")
+  out=$(pnr rfull rename bridge lattice 2>&1) || fail "rename failed: $out"
+  new_status="$m/state/lattice.status"
+  assert_contains "$out" "lattice (was bridge): 5 open items, 1 held, 2 open decisions, 1 past requests carried; restarted in its recorded endpoint; nothing lost (verified)" "outcome line"
+  assert_equals "$sha_before" "$(sha256sum "$new_status" | cut -d' ' -f1)" "status log byte-identical"
+  assert_equals "$status_ident_before" "$(stat -c '%d:%i' "$new_status")" "status log moved as the same file"
+  assert_equals "$fold_before" "$(bash -c '. "$1/bin/fm-classify-lib.sh"; status_open_decisions "$2" secondmate' _ "$ROOT" "$new_status")" "decision fold for lattice equals bridge's"
+  assert_equals "stop bridge
+restart lattice" "$(cat "$TMP_ROOT/rfull.lifecycle.log")" "stopped once under the old name and restarted once under the new"
+  assert_grep "task_id=lattice" "$m/state/pending-replies/aaaa" "request record re-keyed"
+  assert_grep "parent_status=$main_abs/state/lattice.status" "$m/state/pending-replies/aaaa" "request channel path re-keyed"
+  assert_grep "task_id=studio" "$m/state/pending-replies/cccc" "another navigator's request untouched"
+  assert_grep "endpoint_task_id=lattice" "$m/state/lattice.meta" "endpoint record re-keyed"
+  assert_grep "tasktmp=/tmp/fm-lattice" "$m/state/lattice.meta" "task temp re-keyed"
+  assert_grep "harness=codex" "$m/state/lattice.meta" "endpoint record keeps its harness"
+  assert_equals "# Bridge trial on Codex; remove this line to revert
+mate lattice: codex gpt-6.2-sol high
+mate studio: claude" "$(cat "$m/config/secondmate-harness")" "harness pin re-keyed with its comment and other pins kept"
+  assert_present "$m/config/secondmate-accounts/lattice/claude-account" "account pin moved"
+  assert_present "$m/state/lattice.inbox/handled/001.msg" "steering inbox moved"
+  assert_equals "version=9:secondmate
+offset=12
+ident=strong:1:2:3" "$(cat "$m/state/.lattice.open-decisions-cursor")" "decision read position carried"
+  assert_present "$m/state/.seen-lattice_status" "watcher seen marker moved"
+  assert_present "$m/state/.hb-surfaced-lattice" "heartbeat marker moved"
+  assert_present "$m/state/.secondmate-relaunch-lattice" "relaunch ledger moved"
+  assert_present "$m/state/.lattice.home-appends" "home-owned append ledger moved"
+  assert_equals "lattice	strong:1:2:3	40	12
+studio	strong:4:5:6	0	0" "$(cat "$m/state/.status-presentation-cursor")" "presentation-cursor row re-keyed"
+  assert_present "$m/data/lattice/brief.md" "charter folder moved"
+  assert_absent "$m/state/bridge.claude-settings.json" "derived settings dropped"
+  assert_absent "$m/state/bridge.git-hooks" "derived git hooks dropped"
+  assert_absent "$m/state/lattice.git-hooks" "derived git hooks not carried"
+  assert_absent "$m/state/.bridge.branch-outcome-index" "outcome index dropped"
+  assert_grep "- lattice - bridge work (home: " "$m/data/secondmates.md" "route id changed, summary kept"
+  assert_no_grep "- bridge - " "$m/data/secondmates.md" "old route gone"
+  assert_equals "lattice" "$(cat "$LAB/bridge/.fm-secondmate-home")" "home marker changed"
+  assert_equals "1" "$(grep -cxE -- '- bridge -> lattice \(renamed [0-9]{4}-[0-9]{2}-[0-9]{2}\)' "$m/data/navigator-aliases.md")" "alias row recorded"
+  assert_equals "" "$(cd "$m" && find state data config -name '*bridge*' ! -path 'state/po-navigator/*' ! -name 'navigator-aliases.md' -print)" "nothing in main is still named bridge"
+  assert_equals "1" "$(grep -c '^lattice|You were renamed from bridge to lattice on ' "$TMP_ROOT/rfull.send.log")" "told once that it was renamed"
+  assert_contains "$out" "prose that still says bridge" "prose listing"
+  assert_contains "$out" "data/captain.md:2:- Bridge items go to the bridge navigator first." "main prose listed with its line"
+  assert_contains "$out" "data/charter.md:2:You are the bridge navigator." "charter prose listed"
+  assert_grep "Bridge items go to the bridge navigator first." "$m/data/captain.md" "prose is never rewritten"
+  assert_grep "passed" "$(ls "$m/state/po-navigator/"rename-*.journal)" "verification journaled"
+  out=$(pn inventory) || fail "inventory after rename failed: $out"
+  assert_contains "$out" "lattice            5" "inventory shows the new name"
+  assert_contains "$out" "drift: none" "the renamed task force has no identity drift"
+  out=$(pnr rfull rename bridge lattice 2>&1) || fail "rerun failed: $out"
+  assert_contains "$out" "already renamed: bridge is now lattice" "rerun is idempotent"
+  assert_equals "2" "$(wc -l < "$TMP_ROOT/rfull.lifecycle.log" | tr -d ' ')" "a rerun stops and restarts nothing"
+  pass "a rename carries every record, keeps the status log and decisions, re-keys requests and pins, and restarts once"
+}
+
+test_rename_without_endpoint() {
+  local out
+  rename_lab rnoep
+  rm -f "$LAB/main/state/bridge.meta"
+  fake_lifecycle rnoep >/dev/null; fake_send rnoep >/dev/null
+  out=$(pnr rnoep rename bridge venture 2>&1) || fail "rename failed: $out"
+  assert_contains "$out" "not restarted (no recorded endpoint); nothing lost (verified)" "no endpoint, no restart"
+  [ ! -e "$TMP_ROOT/rnoep.lifecycle.log" ] || fail "a navigator with no endpoint record must not be stopped or restarted"
+  [ ! -e "$TMP_ROOT/rnoep.send.log" ] || fail "a navigator with no endpoint record is not messaged"
+  assert_equals "venture" "$(cat "$LAB/bridge/.fm-secondmate-home")" "renamed"
+  pass "a navigator with no endpoint record is renamed without a stop or restart"
+}
+
+expect_rename_refusal() {  # <label> <needle> <args...>
+  local label=$1 needle=$2 out rc=0 before
+  shift 2
+  before=$(tree_digest "$LAB")
+  out=$(pnr rrefuse "$@" 2>&1) || rc=$?
+  expect_code 1 "$rc" "$label"
+  assert_contains "$out" "$needle" "$label"
+  assert_equals "$before" "$(tree_digest "$LAB")" "$label changed nothing"
+}
+
+test_rename_refusals_change_nothing() {
+  local m
+  rename_lab rrefuse
+  m="$LAB/main"
+  fake_lifecycle rrefuse >/dev/null; fake_send rrefuse >/dev/null
+  expect_rename_refusal "two words" "Big-Bridge is not one lowercase word" rename bridge Big-Bridge
+  expect_rename_refusal "hyphen" "new-name is not one lowercase word" rename bridge new-name
+  expect_rename_refusal "reserved" "main is a reserved word" rename bridge main
+  expect_rename_refusal "taken route" "studio is already a navigator route" rename bridge studio
+  ax "$m/data/backlog.md" add mainq "a main item" --repo operator
+  expect_rename_refusal "main item" "mainq is a work item id in the main home" rename bridge mainq
+  expect_rename_refusal "other home's repository" "operator is a repository registered in main" rename bridge operator
+  expect_rename_refusal "studio's repository" "design is a repository registered in studio" rename bridge design
+  mkdir -p "$m/data/venture"
+  expect_rename_refusal "taken in main" "venture is taken in the main home: data/venture" rename bridge venture
+  rmdir "$m/data/venture"
+  printf '# Navigator aliases\n\n- harbour -> venture (renamed 2026-11-01)\n' > "$m/data/navigator-aliases.md"
+  expect_rename_refusal "recorded alias" "venture is already recorded in data/navigator-aliases.md" rename bridge venture
+  rm -f "$m/data/navigator-aliases.md"
+  printf 'steer\n' > "$m/state/bridge.inbox/002.msg"
+  expect_rename_refusal "unread message" "bridge has 1 unread message(s) in its steering inbox" rename bridge venture
+  rm -f "$m/state/bridge.inbox/002.msg"
+  printf 'schema=fm-pending-reply.v1\ncorr_id=bbbb\ntask_id=bridge\nphase=awaiting_report\n' > "$m/state/pending-replies/bbbb"
+  expect_rename_refusal "unanswered request" "bridge has 1 unanswered request(s)" rename bridge venture
+  rm -f "$m/state/pending-replies/bbbb"
+  printf 'kind=ship\n' > "$LAB/bridge/state/child.meta"
+  expect_rename_refusal "worker in flight" "bridge has 1 worker record(s) in flight in its home" rename bridge venture
+  rm -f "$LAB/bridge/state/child.meta"
+  printf '1\t1\tsignal\tbridge\tpayload\n' > "$m/state/.wake-queue"
+  expect_rename_refusal "queued notification" "notifications about bridge are still queued" rename bridge venture
+  rm -f "$m/state/.wake-queue"
+  printf 'v1\ntask=bridge\nphase=launching\n' > "$m/state/bridge.control-relaunch"
+  expect_rename_refusal "unsettled relaunch" "the last relaunch of bridge did not settle" rename bridge venture
+  rm -f "$m/state/bridge.control-relaunch"
+  printf 'studio\n' > "$LAB/bridge/.fm-secondmate-home"
+  expect_rename_refusal "identity" "bridge's identity records disagree: marker says studio" rename bridge venture
+  printf 'bridge\n' > "$LAB/bridge/.fm-secondmate-home"
+  expect_rename_refusal "not a route" "nope is not a navigator route" rename nope venture
+  : > "$m/state/.afk"
+  expect_rename_refusal "away posture" "the away or quiet posture is on" rename bridge venture
+  rm -f "$m/state/.afk"
+  ax "$LAB/bridge/data/backlog.md" start dot-b
+  expect_rename_refusal "in flight" "bridge has 1 item(s) in flight in its backlog" rename bridge venture
+  [ ! -e "$TMP_ROOT/rrefuse.lifecycle.log" ] || fail "a refused rename must not stop or restart anything"
+  pass "every refused rename changes nothing and names its reason"
+}
+
+test_rename_interrupted_resumes() {
+  local out rc=0 journal m
+  rename_lab rresume
+  m="$LAB/main"
+  fake_lifecycle rresume >/dev/null; fake_send rresume >/dev/null
+  # The stop leaves a record under each name, so the carry stops partway.
+  printf 'printf "x\\n" > "%s/state/bridge.busy-gen"; printf "y\\n" > "%s/state/lattice.busy-gen"\n' "$m" "$m" > "$TMP_ROOT/rresume.on-stop"
+  out=$(pnr rresume rename bridge lattice 2>&1) || rc=$?
+  expect_code 3 "$rc" "interrupted rename"
+  assert_contains "$out" "both state/bridge.busy-gen and state/lattice.busy-gen exist" "the conflict is named"
+  assert_contains "$out" "stopped partway" "interruption reported"
+  assert_not_contains "$out" "nothing lost" "no success claimed"
+  journal=$(ls "$m/state/po-navigator/"rename-*.journal)
+  assert_grep "stopped" "$journal" "the stop is journaled"
+  assert_no_grep "complete" "$journal" "not complete"
+  rm -f "$m/state/lattice.busy-gen" "$TMP_ROOT/rresume.on-stop"
+  : > "$TMP_ROOT/rresume.restart-fails"
+  rc=0
+  out=$(pnr rresume rename bridge lattice 2>&1) || rc=$?
+  expect_code 3 "$rc" "a failed restart"
+  assert_contains "$out" "resuming rename-bridge-lattice-" "resumed from the journal"
+  assert_contains "$out" "restarting lattice failed: injected restart failure" "the restart failure is named"
+  assert_not_contains "$out" "nothing lost" "no success claimed before the restart"
+  assert_grep "verify	passed" "$journal" "records verified before the restart"
+  rm -f "$TMP_ROOT/rresume.restart-fails"
+  out=$(pnr rresume rename bridge lattice 2>&1) || fail "second resume failed: $out"
+  assert_contains "$out" "nothing lost (verified)" "resumed rename verifies"
+  assert_equals "1" "$(grep -c '^stop ' "$TMP_ROOT/rresume.lifecycle.log")" "stopped exactly once"
+  assert_equals "1" "$(grep -c '^lattice|' "$TMP_ROOT/rresume.send.log")" "told exactly once"
+  assert_equals "1" "$(grep -c '^- bridge -> lattice ' "$m/data/navigator-aliases.md")" "one alias row"
+  assert_grep "task_id=lattice" "$m/state/pending-replies/aaaa" "request re-keyed after resume"
+  pass "an interrupted rename keeps its journal and resumes where it stopped"
+}
+
+test_rename_spaced_pin() {
+  local out m resolved
+  rename_lab rpin
+  m="$LAB/main"
+  fake_lifecycle rpin >/dev/null; fake_send rpin >/dev/null
+  printf 'mate bridge : codex gpt-6.2-sol high\nmate studio: claude\n' > "$m/config/secondmate-harness"
+  resolved=$(FM_HOME="$m" "$ROOT/bin/fm-harness.sh" secondmate bridge) || fail "fm-harness could not read the pin"
+  out=$(pnr rpin rename bridge lattice 2>&1) || fail "rename failed: $out"
+  assert_contains "$out" "its pinned setting moves with it: codex gpt-6.2-sol high" "the spaced pin is planned"
+  assert_contains "$out" "nothing lost (verified)" "rename verifies"
+  assert_equals "$resolved" "$(FM_HOME="$m" "$ROOT/bin/fm-harness.sh" secondmate lattice)" "fm-harness resolves the same pin for lattice"
+  assert_no_grep "mate bridge" "$m/config/secondmate-harness" "no pin left under the old name"
+  pass "a pin written with a space before its colon moves with the rename"
+}
+
+test_unfinished_rename_guards_its_names() {
+  local out rc=0 m before
+  rename_lab rguard
+  m="$LAB/main"
+  fake_lifecycle rguard >/dev/null; fake_send rguard >/dev/null
+  printf 'printf "x\\n" > "%s/state/bridge.busy-gen"; printf "y\\n" > "%s/state/lattice.busy-gen"\n' "$m" "$m" > "$TMP_ROOT/rguard.on-stop"
+  out=$(pnr rguard rename bridge lattice 2>&1) || rc=$?
+  expect_code 3 "$rc" "interrupted rename"
+  rm -f "$m/state/lattice.busy-gen" "$TMP_ROOT/rguard.on-stop"
+  for args in "rename bridge venture" "rename studio lattice" "move bridge studio dot-b" "move studio bridge des-a"; do
+    rc=0; before=$(tree_digest "$LAB")
+    # shellcheck disable=SC2086
+    out=$(pnr rguard $args 2>&1) || rc=$?
+    expect_code 1 "$rc" "$args"
+    assert_contains "$out" "is named by the unfinished rename rename-bridge-lattice-" "$args names the unfinished rename"
+    assert_contains "$out" "resume it first with: bin/po-navigator.sh rename bridge lattice" "$args says how to resume"
+    assert_equals "$before" "$(tree_digest "$LAB")" "$args changed nothing"
+  done
+  out=$(pnr rguard rename bridge lattice 2>&1) || fail "resume failed: $out"
+  assert_contains "$out" "resuming rename-bridge-lattice-" "the same rename still resumes"
+  assert_contains "$out" "nothing lost (verified)" "resumed rename verifies"
+  out=$(pnr rguard rename lattice venture --dry-run 2>&1) || fail "dry run after completion failed: $out"
+  assert_not_contains "$out" "unfinished rename" "a completed rename no longer guards its names"
+  pass "an unfinished rename refuses other renames and moves of its names until it is resumed"
+}
+
+# A tasks-axi stand-in that hides dot-b from any listing of a backlog whose
+# home's marker says lattice: after the rename the counts no longer add up.
+hiding_tasks_axi() {  # <dir>
+  mkdir -p "$1"
+  cat > "$1/tasks-axi" <<EOF
+#!/usr/bin/env bash
+from=''; prev=''
+for a in "\$@"; do [ "\$prev" = --file ] && from=\$a; prev=\$a; done
+if [ "\$1" = list ] && [ -n "\$from" ] && [ "\$(cat "\${from%/data/backlog.md}/.fm-secondmate-home" 2>/dev/null)" = lattice ]; then
+  "$REAL_TASKS_AXI" "\$@" | grep -v ' dot-b,'
+  exit 0
+fi
+exec "$REAL_TASKS_AXI" "\$@"
+EOF
+  chmod +x "$1/tasks-axi"
+}
+
+test_rename_counts_that_do_not_add_up_fail() {
+  local out rc=0
+  rename_lab rlossy
+  fake_lifecycle rlossy >/dev/null; fake_send rlossy >/dev/null
+  hiding_tasks_axi "$TMP_ROOT/hidebin"
+  out=$(PATH="$TMP_ROOT/hidebin:$PATH" pnr rlossy rename bridge lattice 2>&1) || rc=$?
+  expect_code 3 "$rc" "lossy rename"
+  assert_contains "$out" "the counts do not add up, so lattice was not restarted" "verification failure reported"
+  assert_contains "$out" "lattice's open, held, or Done items differ from bridge's" "the loss is named"
+  assert_not_contains "$out" "nothing lost" "no success claimed"
+  assert_no_grep "restart" "$TMP_ROOT/rlossy.lifecycle.log" "nothing restarted after a failed verification"
+  assert_grep "failed" "$(ls "$LAB/main/state/po-navigator/"rename-*.journal)" "verification failure journaled"
+  pass "a rename whose counts do not add up exits 3 without claiming success"
+}
+
 fm_test_run \
   test_inventory_counts_and_writes_nothing \
   test_inventory_reports_drift \
@@ -322,4 +665,12 @@ fm_test_run \
   test_move_main_to_navigator_and_wake \
   test_refusals_change_nothing \
   test_interrupted_move_resumes \
-  test_counts_that_do_not_add_up_fail
+  test_counts_that_do_not_add_up_fail \
+  test_rename_dry_run_writes_nothing \
+  test_rename_carries_every_record \
+  test_rename_without_endpoint \
+  test_rename_refusals_change_nothing \
+  test_rename_interrupted_resumes \
+  test_rename_spaced_pin \
+  test_unfinished_rename_guards_its_names \
+  test_rename_counts_that_do_not_add_up_fail
