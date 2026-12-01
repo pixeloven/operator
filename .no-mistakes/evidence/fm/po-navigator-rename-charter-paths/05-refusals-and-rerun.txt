@@ -1,0 +1,12 @@
+## adversarial: rename lattice design (design is cloned only by studio)
+  - design is a repository registered in studio
+po-navigator: refused: nothing was renamed
+exit=1
+## adversarial: rename lattice operator (operator is registered only in main)
+  - operator is a repository registered in main
+po-navigator: refused: nothing was renamed
+exit=1
+refusals: tree unchanged
+## rerun: rename pixeloven lattice
+already renamed: pixeloven is now lattice; nothing changed
+exit=0

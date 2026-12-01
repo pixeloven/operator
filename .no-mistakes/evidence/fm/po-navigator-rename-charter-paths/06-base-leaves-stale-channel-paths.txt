@@ -1,0 +1,14 @@
+## BASE (641d7e34): rename lattice venture
+  $LAB/pixeloven/data/charter.md:23:Nobody reads this chat: the captain and the main firstmate see only what is appended to '$LAB/main/state/lattice.status', and a captain-facing sentence that is not appended there
+  $LAB/pixeloven/data/charter.md:43:Firstmate steers you through durable message files in '$LAB/main/state/lattice.inbox'.
+  $LAB/pixeloven/data/charter.md:44:When a terminal message says an instruction is waiting there - and at any natural checkpoint when you are unsure - list them with `find '$LAB/main/state/lattice.inbox' -maxdepth 
+  $LAB/pixeloven/data/charter.md:51:   `echo "{state} [at=<epoch>]: {one short line}" >> '$LAB/main/state/lattice.status' && { [ ! -e '$LAB/main/config/fleet-ledger' ] || '~/.no-mistake
+exit=
+## BASE: channel paths left in charter files after rename:
+      4 $LAB/main/data/venture/brief.md:$LAB/main/state/lattice.inbox
+      3 $LAB/main/data/venture/brief.md:$LAB/main/state/lattice.status
+      4 $LAB/pixeloven/data/charter.md:$LAB/main/state/lattice.inbox
+      3 $LAB/pixeloven/data/charter.md:$LAB/main/state/lattice.status
+po-navigator
+venture.inbox
+venture.status

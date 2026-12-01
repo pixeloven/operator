@@ -1,0 +1,47 @@
+## diff of navigator charter (before -> after rename)
+23c23
+< Nobody reads this chat: the captain and the main firstmate see only what is appended to '$LAB/main/state/pixeloven.status', and a captain-facing sentence that is not appended there has not been sent.
+---
+> Nobody reads this chat: the captain and the main firstmate see only what is appended to '$LAB/main/state/lattice.status', and a captain-facing sentence that is not appended there has not been sent.
+43,44c43,44
+< Firstmate steers you through durable message files in '$LAB/main/state/pixeloven.inbox'.
+< When a terminal message says an instruction is waiting there - and at any natural checkpoint when you are unsure - list them with `find '$LAB/main/state/pixeloven.inbox' -maxdepth 1 -name '*.msg' 2>/dev/null | sort -V`, read the complete contents of each record (including its final line even when it is not newline-terminated) and act on each message in numeric order, then acknowledge each handled message by moving it: `mv '$LAB/main/state/pixeloven.inbox'/NNN.msg '$LAB/main/state/pixeloven.inbox'/handled/`.
+---
+> Firstmate steers you through durable message files in '$LAB/main/state/lattice.inbox'.
+> When a terminal message says an instruction is waiting there - and at any natural checkpoint when you are unsure - list them with `find '$LAB/main/state/lattice.inbox' -maxdepth 1 -name '*.msg' 2>/dev/null | sort -V`, read the complete contents of each record (including its final line even when it is not newline-terminated) and act on each message in numeric order, then acknowledge each handled message by moving it: `mv '$LAB/main/state/lattice.inbox'/NNN.msg '$LAB/main/state/lattice.inbox'/handled/`.
+51c51
+<    `echo "{state} [at=<epoch>]: {one short line}" >> '$LAB/main/state/pixeloven.status' && { [ ! -e '$LAB/main/config/fleet-ledger' ] || '{run-worktree}/bin/fm-fleet-ledger.sh' appended '$LAB/main/config' '$LAB/main/state/pixeloven.status' >/dev/null 2>&1 || true; }`
+---
+>    `echo "{state} [at=<epoch>]: {one short line}" >> '$LAB/main/state/lattice.status' && { [ ! -e '$LAB/main/config/fleet-ledger' ] || '{run-worktree}/bin/fm-fleet-ledger.sh' appended '$LAB/main/config' '$LAB/main/state/lattice.status' >/dev/null 2>&1 || true; }`
+## diff main data/lattice/brief.md vs pre-rename charter
+23c23
+< Nobody reads this chat: the captain and the main firstmate see only what is appended to '$LAB/main/state/pixeloven.status', and a captain-facing sentence that is not appended there has not been sent.
+---
+> Nobody reads this chat: the captain and the main firstmate see only what is appended to '$LAB/main/state/lattice.status', and a captain-facing sentence that is not appended there has not been sent.
+43,44c43,44
+< Firstmate steers you through durable message files in '$LAB/main/state/pixeloven.inbox'.
+< When a terminal message says an instruction is waiting there - and at any natural checkpoint when you are unsure - list them with `find '$LAB/main/state/pixeloven.inbox' -maxdepth 1 -name '*.msg' 2>/dev/null | sort -V`, read the complete contents of each record (including its final line even when it is not newline-terminated) and act on each message in numeric order, then acknowledge each handled message by moving it: `mv '$LAB/main/state/pixeloven.inbox'/NNN.msg '$LAB/main/state/pixeloven.inbox'/handled/`.
+---
+> Firstmate steers you through durable message files in '$LAB/main/state/lattice.inbox'.
+> When a terminal message says an instruction is waiting there - and at any natural checkpoint when you are unsure - list them with `find '$LAB/main/state/lattice.inbox' -maxdepth 1 -name '*.msg' 2>/dev/null | sort -V`, read the complete contents of each record (including its final line even when it is not newline-terminated) and act on each message in numeric order, then acknowledge each handled message by moving it: `mv '$LAB/main/state/lattice.inbox'/NNN.msg '$LAB/main/state/lattice.inbox'/handled/`.
+51c51
+<    `echo "{state} [at=<epoch>]: {one short line}" >> '$LAB/main/state/pixeloven.status' && { [ ! -e '$LAB/main/config/fleet-ledger' ] || '{run-worktree}/bin/fm-fleet-ledger.sh' appended '$LAB/main/config' '$LAB/main/state/pixeloven.status' >/dev/null 2>&1 || true; }`
+---
+>    `echo "{state} [at=<epoch>]: {one short line}" >> '$LAB/main/state/lattice.status' && { [ ! -e '$LAB/main/config/fleet-ledger' ] || '{run-worktree}/bin/fm-fleet-ledger.sh' appended '$LAB/main/config' '$LAB/main/state/lattice.status' >/dev/null 2>&1 || true; }`
+## launch-brief identical to brief after rename:
+yes
+## remaining 'state/pixeloven.' in charter files:
+$LAB/main/data/lattice/brief.md:0
+$LAB/main/data/lattice/launch-brief.md:0
+$LAB/pixeloven/data/charter.md:0
+## bare word 'pixeloven' still present (not rewritten):
+4:Own the pixeloven product line; the pixeloven brand and lattice repo.
+7:Own the pixeloven product line; the pixeloven brand and lattice repo.
+11:- pixeloven-site
+## main state:
+lattice.inbox
+lattice.status
+po-navigator
+marker: lattice
+- lattice - pixeloven work (home: $LAB/pixeloven; scope: pixeloven things; projects: lattice, pixeloven-site; added 2026-11-01)
+- studio - studio work (home: $LAB/studio; scope: studio things; projects: design, lattice; added 2026-11-01)

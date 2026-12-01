@@ -1,0 +1,5 @@
+## BASE (641d7e34): po-navigator.sh rename pixeloven lattice --dry-run
+  - lattice is a repository registered in main
+  - lattice is a repository registered in studio
+po-navigator: refused: nothing was renamed
+exit=1

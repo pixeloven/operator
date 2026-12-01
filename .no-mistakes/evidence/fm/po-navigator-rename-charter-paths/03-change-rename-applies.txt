@@ -1,0 +1,38 @@
+## CHANGE: po-navigator.sh rename pixeloven lattice
+plan rename-pixeloven-lattice-20261201: rename navigator pixeloven to lattice
+  home: $LAB/pixeloven (unchanged)
+  open items 1 (held 0), open decisions 0, past requests 0 - all carry over
+  it has no recorded endpoint, so nothing is stopped or restarted; it starts under its new name at its next launch
+  status log moves as one file, unchanged (sha256 0b20bf6b3e46)
+  channel paths rewritten to lattice (the charter and its copies; nothing else is rewritten):
+    $LAB/pixeloven/data/charter.md line 23: $LAB/main/state/pixeloven.status
+    $LAB/pixeloven/data/charter.md line 43: $LAB/main/state/pixeloven.inbox
+    $LAB/pixeloven/data/charter.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/pixeloven/data/charter.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/pixeloven/data/charter.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/pixeloven/data/charter.md line 51: $LAB/main/state/pixeloven.status
+    $LAB/pixeloven/data/charter.md line 51: $LAB/main/state/pixeloven.status
+    $LAB/main/data/pixeloven/brief.md line 23: $LAB/main/state/pixeloven.status
+    $LAB/main/data/pixeloven/brief.md line 43: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/brief.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/brief.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/brief.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/brief.md line 51: $LAB/main/state/pixeloven.status
+    $LAB/main/data/pixeloven/brief.md line 51: $LAB/main/state/pixeloven.status
+    $LAB/main/data/pixeloven/launch-brief.md line 23: $LAB/main/state/pixeloven.status
+    $LAB/main/data/pixeloven/launch-brief.md line 43: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/launch-brief.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/launch-brief.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/launch-brief.md line 44: $LAB/main/state/pixeloven.inbox
+    $LAB/main/data/pixeloven/launch-brief.md line 51: $LAB/main/state/pixeloven.status
+    $LAB/main/data/pixeloven/launch-brief.md line 51: $LAB/main/state/pixeloven.status
+  records carried: 3 moved, 0 dropped for the restart to regenerate, 0 request record(s) re-keyed
+  records written: data/secondmates.md route, $LAB/pixeloven/.fm-secondmate-home, state/lattice.meta, data/navigator-aliases.md, state/po-navigator/rename-pixeloven-lattice-20261201.{journal,plan.json,before.json,after.json}
+  warning: lattice matches the lattice repository pixeloven works on; allowed (ADR-0042), but prose will mix the navigator and the repository (main, studio also hold a copy)
+lattice (was pixeloven): 1 open items, 0 held, 0 open decisions, 0 past requests carried; not restarted (no recorded endpoint); nothing lost (verified)
+prose that still says pixeloven, for a hand fix where it means the navigator (pixeloven may also be a repository, org, or product name):
+  data/secondmates.md:1:- lattice - pixeloven work (home: $LAB/pixeloven; scope: pixeloven things; projects: lattice, pixeloven-site; added 2026-11-01)
+  $LAB/pixeloven/data/charter.md:4:Own the pixeloven product line; the pixeloven brand and lattice repo.
+  $LAB/pixeloven/data/charter.md:7:Own the pixeloven product line; the pixeloven brand and lattice repo.
+  $LAB/pixeloven/data/charter.md:11:- pixeloven-site
+exit=0
