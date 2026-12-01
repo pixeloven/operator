@@ -51,13 +51,14 @@ A navigator's name lives in about fifteen main-home records that must all agree,
 | Its steering inbox, read positions, relaunch ledger, and other keyed state | move to the new name |
 | Its past requests | re-keyed to the new name, resolved ones too |
 | Its charter folder and its harness and account pins | move to the new name; a pinned model and effort stay what they were |
+| The parent channel paths in its charter | every absolute main-home status log and steering inbox path in the home's charter and main's charter brief now names the new id, because the restarted navigator writes to and reads from them |
 | Its workspace and tab | renamed to the new name's labels by their recorded ids |
 | Its backlog and its own home | untouched, because the home path holds no name |
 | History under the old name | kept as written; `data/navigator-aliases.md` in the main home maps old names to new |
 | Prose that says the old name | listed for a hand fix, never rewritten, because the old names are also repository, org, and product names |
 
 A rename refuses, and changes nothing, while the navigator has work in flight, unread messages, unanswered requests, or a pending handoff, while it runs on another machine, and when the new name is taken.
-The new name is one lowercase word; a name matching a repository the navigator owns is allowed with a warning.
+The new name is one lowercase word; a name matching a repository the navigator's own route or home registers is allowed with a warning, even when other homes also hold a copy, and a repository only other homes register is refused.
 
 Every rename first prints its plan; `--dry-run` stops there.
 A real rename stops the navigator, changes the records, checks that nothing was lost, then restarts it once under the new name and tells it once that it was renamed.

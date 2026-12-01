@@ -20,6 +20,6 @@ ADR-0042 owns the decision, `docs/pixeloven/navigator-reorg.md` owns what the to
 - After a move that changes what a second mate owns, update its route's `projects:` list and scope under `secondmate-provisioning`.
 - Rename a second mate only with `bin/po-navigator.sh rename <old> <new>`, never by hand-editing its records, and only on the captain's go for that rename; run `--dry-run` first and read the plan.
 - A rename refusal names its cause and changed nothing: let work in flight land, unread messages be read, and unanswered requests resolve, then run it again.
-- After a rename, fix the prose it lists by hand where the old word means the second mate, never by find-and-replace, because the old names are also repository, org, and product names.
+- After a rename, fix the prose it lists by hand where the old word means the second mate, never by find-and-replace, because the old names are also repository, org, and product names; the charter's channel paths are already rewritten and verified.
 - Merge, split, and retirement are not built yet; until they are, follow `secondmate-provisioning` and tell the captain the guarded tool does not cover them.
-- A second mate name prefers a domain word; a name that matches a product or repository it owns is allowed with a warning.
+- A second mate name prefers a domain word; a name that matches a product or repository it owns is allowed with a warning, even when other homes hold a copy of that repository.

@@ -30,8 +30,16 @@
 #     inbox, read positions, and charter folder, drops derived files, records
 #     the alias, lists prose for a hand fix without rewriting it, stops and
 #     restarts once, tells the navigator once, and a rerun reports it done
+#   - a rename rewrites the absolute main-home channel paths (status log,
+#     steering inbox) in the charter, its main-home brief, and launch brief,
+#     and nothing else; a channel path it could not rewrite fails
+#     verification, and a resume after the hand fix verifies
+#   - a repository the navigator's own route registers warns and proceeds even
+#     when main and another navigator also hold a copy; one only another home
+#     registers refuses
 #   - a navigator with no endpoint record is renamed without a stop or restart
-#   - refused renames change nothing: the naming rule, a taken name, unread
+#   - refused renames change nothing: the naming rule, a taken name, a
+#     repository only another home registers, unread
 #     messages, unanswered requests, work in flight, queued notifications, an
 #     unsettled relaunch, disagreeing identity records, and the away posture
 #   - an interrupted rename resumes where it stopped, including after a failed
@@ -338,8 +346,9 @@ test_counts_that_do_not_add_up_fail() {
 # A rename lab: the move lab with bridge's in-flight item finished, plus the
 # main-home records a launched navigator carries - an endpoint record, its
 # steering inbox, read positions, a presentation-cursor row, request records,
-# a harness pin with a comment, an account pin, a charter folder, derived
-# files, and prose naming it. bridge also owns a lattice repository.
+# a harness pin with a comment, an account pin, a charter folder whose brief
+# and the home's charter name the channel paths, derived files, and prose
+# naming it. bridge also owns a lattice repository.
 rename_lab() {  # <name>
   local m
   lab "$1"
@@ -368,9 +377,23 @@ rename_lab() {  # <name>
     "$(cd "$m" && pwd -P)" > "$m/state/pending-replies/cccc"
   printf '# Bridge trial on Codex; remove this line to revert\nmate bridge: codex gpt-6.2-sol high\nmate studio: claude\n' > "$m/config/secondmate-harness"
   printf 'acct\n' > "$m/config/secondmate-accounts/bridge/claude-account"
-  printf '# charter brief for bridge\n' > "$m/data/bridge/brief.md"
+  charter_text "$(cd "$m" && pwd -P)" > "$m/data/bridge/brief.md"
+  charter_text "$(cd "$m" && pwd -P)" > "$m/data/bridge/launch-brief.md"
   printf '# Captain\n- Bridge items go to the bridge navigator first.\n' > "$m/data/captain.md"
-  printf '# Charter\nYou are the bridge navigator.\n' > "$LAB/bridge/data/charter.md"
+  { printf '# Charter\nYou are the bridge navigator.\n'; charter_text "$(cd "$m" && pwd -P)"; } > "$LAB/bridge/data/charter.md"
+}
+
+# Charter lines naming bridge's parent channel by absolute main-home path, the
+# way bin/fm-brief.sh scaffolds them, beside lookalikes that must not change.
+charter_text() {  # <main-abs>
+  printf "Append to '%s/state/bridge.status' and read '%s/state/bridge.inbox'/NNN.msg.\n" "$1" "$1"
+  printf "Acknowledge: mv '%s/state/bridge.inbox'/NNN.msg '%s/state/bridge.inbox'/handled/\n" "$1" "$1"
+  printf 'Not the channel: %s/state/bridgework.status, state/bridge.status, /elsewhere%s/state/bridge.status.\n' "$1" "$1"
+}
+
+# The charter text as a rename to <new> must leave it.
+charter_text_as() {  # <main-abs> <new>
+  charter_text "$1" | sed "s#'$1/state/bridge\.#'$1/state/$2.#g"
 }
 
 # A lifecycle stand-in logging each call; "$TMP_ROOT/<lab>.restart-fails"
@@ -411,7 +434,10 @@ test_rename_dry_run_writes_nothing() {
   assert_contains "$out" "rename navigator bridge to lattice" "plan headline"
   assert_contains "$out" "open items 5 (held 1), open decisions 2, past requests 1 - all carry over" "plan counts"
   assert_contains "$out" "on codex gpt-6.2-sol high; its pinned setting moves with it: codex gpt-6.2-sol high" "plan names the pinned setting"
-  assert_contains "$out" "warning: lattice matches the lattice repository bridge owns" "owned repository warns"
+  assert_contains "$out" "warning: lattice matches the lattice repository bridge works on" "owned repository warns"
+  assert_contains "$out" "channel paths rewritten to lattice" "plan lists the channel paths"
+  assert_contains "$out" "$LAB/bridge/data/charter.md line 3: $(cd "$LAB/main" && pwd -P)/state/bridge.status" "plan names the charter's status path"
+  assert_contains "$out" "data/bridge/launch-brief.md line 2: $(cd "$LAB/main" && pwd -P)/state/bridge.inbox" "plan names the launch brief's inbox path"
   assert_contains "$out" "dry run: nothing was changed" "dry-run footer"
   assert_equals "$before" "$(tree_digest "$LAB")" "rename dry run wrote nothing"
   [ ! -e "$TMP_ROOT/rdry.lifecycle.log" ] || fail "a dry run must not stop or restart anything"
@@ -429,6 +455,7 @@ test_rename_carries_every_record() {
   out=$(pnr rfull rename bridge lattice 2>&1) || fail "rename failed: $out"
   new_status="$m/state/lattice.status"
   assert_contains "$out" "lattice (was bridge): 5 open items, 1 held, 2 open decisions, 1 past requests carried; restarted in its recorded endpoint; nothing lost (verified)" "outcome line"
+  assert_grep "channel-paths" "$(ls "$m/state/po-navigator/"rename-*.journal)" "channel-path rewrite journaled"
   assert_equals "$sha_before" "$(sha256sum "$new_status" | cut -d' ' -f1)" "status log byte-identical"
   assert_equals "$status_ident_before" "$(stat -c '%d:%i' "$new_status")" "status log moved as the same file"
   assert_equals "$fold_before" "$(bash -c '. "$1/bin/fm-classify-lib.sh"; status_open_decisions "$2" secondmate' _ "$ROOT" "$new_status")" "decision fold for lattice equals bridge's"
@@ -455,6 +482,9 @@ ident=strong:1:2:3" "$(cat "$m/state/.lattice.open-decisions-cursor")" "decision
   assert_equals "lattice	strong:1:2:3	40	12
 studio	strong:4:5:6	0	0" "$(cat "$m/state/.status-presentation-cursor")" "presentation-cursor row re-keyed"
   assert_present "$m/data/lattice/brief.md" "charter folder moved"
+  assert_equals "$(charter_text_as "$main_abs" lattice)" "$(cat "$m/data/lattice/brief.md")" "main brief channel paths name lattice, lookalikes kept"
+  assert_equals "$(charter_text_as "$main_abs" lattice)" "$(cat "$m/data/lattice/launch-brief.md")" "launch brief channel paths name lattice"
+  assert_equals "$(printf '# Charter\nYou are the bridge navigator.\n'; charter_text_as "$main_abs" lattice)" "$(cat "$LAB/bridge/data/charter.md")" "charter channel paths name lattice, bare words kept"
   assert_absent "$m/state/bridge.claude-settings.json" "derived settings dropped"
   assert_absent "$m/state/bridge.git-hooks" "derived git hooks dropped"
   assert_absent "$m/state/lattice.git-hooks" "derived git hooks not carried"
@@ -514,7 +544,8 @@ test_rename_refusals_change_nothing() {
   ax "$m/data/backlog.md" add mainq "a main item" --repo operator
   expect_rename_refusal "main item" "mainq is a work item id in the main home" rename bridge mainq
   expect_rename_refusal "other home's repository" "operator is a repository registered in main" rename bridge operator
-  expect_rename_refusal "studio's repository" "design is a repository registered in studio" rename bridge design
+  printf -- '- canvas\n' >> "$LAB/studio/data/projects.md"
+  expect_rename_refusal "studio's repository" "canvas is a repository registered in studio" rename bridge canvas
   mkdir -p "$m/data/venture"
   expect_rename_refusal "taken in main" "venture is taken in the main home: data/venture" rename bridge venture
   rmdir "$m/data/venture"
@@ -580,6 +611,7 @@ test_rename_interrupted_resumes() {
   assert_equals "1" "$(grep -c '^lattice|' "$TMP_ROOT/rresume.send.log")" "told exactly once"
   assert_equals "1" "$(grep -c '^- bridge -> lattice ' "$m/data/navigator-aliases.md")" "one alias row"
   assert_grep "task_id=lattice" "$m/state/pending-replies/aaaa" "request re-keyed after resume"
+  assert_equals "$(charter_text_as "$(cd "$m" && pwd -P)" lattice)" "$(cat "$m/data/lattice/brief.md")" "channel paths rewritten after resume"
   pass "an interrupted rename keeps its journal and resumes where it stopped"
 }
 
@@ -596,6 +628,43 @@ test_rename_spaced_pin() {
   assert_equals "$resolved" "$(FM_HOME="$m" "$ROOT/bin/fm-harness.sh" secondmate lattice)" "fm-harness resolves the same pin for lattice"
   assert_no_grep "mate bridge" "$m/config/secondmate-harness" "no pin left under the old name"
   pass "a pin written with a space before its colon moves with the rename"
+}
+
+test_rename_channel_path_left_fails_then_resumes() {
+  local out rc=0 m main_abs
+  rename_lab rchan
+  m="$LAB/main"; main_abs=$(cd "$m" && pwd -P)
+  fake_lifecycle rchan >/dev/null; fake_send rchan >/dev/null
+  # A symlinked charter is never rewritten in place, so its paths are left.
+  mv "$LAB/bridge/data/charter.md" "$LAB/bridge/data/charter.real.md"
+  ln -s charter.real.md "$LAB/bridge/data/charter.md"
+  out=$(pnr rchan rename bridge lattice 2>&1) || rc=$?
+  expect_code 3 "$rc" "a channel path left behind"
+  assert_contains "$out" "still named bridge: $LAB/bridge/data/charter.md line 3: $main_abs/state/bridge.status" "the left path is named"
+  assert_not_contains "$out" "nothing lost" "no success claimed"
+  assert_no_grep "restart" "$TMP_ROOT/rchan.lifecycle.log" "nothing restarted"
+  assert_equals "$(charter_text_as "$main_abs" lattice)" "$(cat "$m/data/lattice/brief.md")" "the brief was still rewritten"
+  rm "$LAB/bridge/data/charter.md"
+  charter_text_as "$main_abs" lattice > "$LAB/bridge/data/charter.md"
+  out=$(pnr rchan rename bridge lattice 2>&1) || fail "resume after the hand fix failed: $out"
+  assert_contains "$out" "nothing lost (verified)" "resume verifies"
+  pass "a channel path the rename could not rewrite fails verification, and a resume after the hand fix verifies"
+}
+
+test_rename_shared_repository_warns() {
+  local out m
+  rename_lab rshared
+  m="$LAB/main"
+  fake_lifecycle rshared >/dev/null; fake_send rshared >/dev/null
+  printf -- '- lattice\n' >> "$m/data/projects.md"
+  printf -- '- lattice\n' >> "$LAB/studio/data/projects.md"
+  sed -i 's/projects: design;/projects: design, lattice;/' "$m/data/secondmates.md"
+  out=$(pnr rshared rename bridge lattice 2>&1) || fail "rename onto a shared repository name failed: $out"
+  assert_contains "$out" "warning: lattice matches the lattice repository bridge works on; allowed (ADR-0042), but prose will mix the navigator and the repository (main, studio also hold a copy)" "warns, naming the other copies"
+  assert_not_contains "$out" "is a repository registered in" "no refusal"
+  assert_contains "$out" "nothing lost (verified)" "the rename proceeds and verifies"
+  assert_equals "lattice" "$(cat "$LAB/bridge/.fm-secondmate-home")" "renamed"
+  pass "a repository the navigator works on warns and proceeds even when main and another navigator hold copies"
 }
 
 test_unfinished_rename_guards_its_names() {
@@ -672,5 +741,7 @@ fm_test_run \
   test_rename_refusals_change_nothing \
   test_rename_interrupted_resumes \
   test_rename_spaced_pin \
+  test_rename_channel_path_left_fails_then_resumes \
+  test_rename_shared_repository_warns \
   test_unfinished_rename_guards_its_names \
   test_rename_counts_that_do_not_add_up_fail
