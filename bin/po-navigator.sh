@@ -108,11 +108,13 @@
 #   lowercase word (^[a-z][a-z0-9]*$), not a reserved word (main, firstmate,
 #   spotter, default, secondmate, navigator), not another route, not already in
 #   the alias table (its own planned row and a rename back excepted), not a
-#   main work item, not a repository registered in another home, not the
+#   main work item, not a repository registered only by other homes, not the
 #   owner or org of any project origin, and nothing in the main home is keyed
-#   by it yet. A repository <old> itself owns is allowed with a warning
-#   (ADR-0042 decision 6). <old> has nothing in flight (no worker records in
-#   its home, no in-flight backlog item), no unanswered request, no unread
+#   by it yet. A repository <old>'s own route or home registers is allowed
+#   with a warning even when other homes also hold a copy, because a project
+#   list is a clone list, not ownership (ADR-0042 decision 6). <old> has
+#   nothing in flight (no worker records in its home, no in-flight backlog
+#   item), no unanswered request, no unread
 #   steering message, no pending handoff, nudge, or config re-read retry, no
 #   queued notification naming it, no spawn, relaunch, check, reconcile, or
 #   cleanup running, and an unsettled last relaunch is refused. A herdr
@@ -140,7 +142,12 @@
 #        the endpoint record, task_id= and parent_status= in every request
 #        record (resolved ones too), the presentation-cursor row, and the
 #        `mate <old>:` pin line in config/secondmate-harness, a space before
-#        the colon allowed as bin/fm-harness.sh does (comments stay);
+#        the colon allowed as bin/fm-harness.sh does (comments stay); then
+#        the parent channel paths in the charter: every absolute
+#        <main>/state/<old>.<suffix> path (the status log, the steering inbox)
+#        in the home's data/charter.md and main's data/<new>/brief.md and
+#        launch-brief.md now names <new>, since the restarted navigator writes
+#        to and reads from them; nothing else in those files is rewritten;
 #     5. change the identity: the route line's id (summary and scope stay) and
 #        the home's .fm-secondmate-home marker;
 #     6. rename the recorded herdr workspace, by its recorded id, to the label
@@ -162,8 +169,8 @@
 #    10. tell the navigator once through bin/fm-send.sh that it was renamed, and
 #        list every prose line that still says <old> (main data/*.md, the pin
 #        file's comments, each navigator's charter and preferences) for a hand
-#        fix; nothing is rewritten, because the old names are also repository,
-#        org, and product names.
+#        fix; bare words are never rewritten, because the old names are also
+#        repository, org, and product names.
 #   A navigator with no endpoint record is renamed without a stop or restart.
 #   Re-running the same command resumes an unfinished rename from its journal;
 #   every step is idempotent. A rename already complete reports that.
@@ -172,7 +179,8 @@
 #   - the route count is unchanged, exactly <old> became <new>, and the
 #     identity triple agrees for <new>;
 #   - nothing in the main home's state/, data/, or config/ is still keyed by
-#     <old> (locks and the alias table aside);
+#     <old> (locks and the alias table aside), and no charter file above
+#     still names a <main>/state/<old>.<suffix> channel path;
 #   - the status log has the same bytes and file identity, the open-decision
 #     fold for <new> equals the fold for <old>, and the decision, watcher, and
 #     presentation read positions carried over unchanged;
@@ -1288,16 +1296,19 @@ name_findings() {  # <old> <new> <before.json>
   if jq -e --arg n "$new" 'any(.homes[] | select(.id == "main") | .items[]; .id == $n)' "$before" >/dev/null; then
     printf 'refuse\t%s is a work item id in the main home\n' "$new"
   fi
-  # Repositories: one the navigator owns warns; one another home owns refuses.
-  jq -r --arg o "$old" '.homes[] | .id as $h | ((.projects // []) + (.route_projects // [])) | unique[] | "\($h)\t\(.)"' "$before" \
-    | while IFS=$'\t' read -r home p; do
-        [ "$(printf '%s' "$p" | tr '[:upper:]' '[:lower:]')" = "$new" ] || continue
-        if [ "$home" = "$old" ]; then
-          printf 'warn\t%s matches the %s repository %s owns; allowed (ADR-0042), but prose will mix the navigator and the repository\n' "$new" "$p" "$old"
-        else
-          printf 'refuse\t%s is a repository registered in %s\n' "$new" "$home"
-        fi
-      done | LC_ALL=C sort -u
+  # Repositories: a home's or route's project list is a clone list, not
+  # ownership. One that <old>'s own route or home registers warns, even when
+  # other homes hold copies; one registered only elsewhere refuses.
+  jq -r --arg n "$new" '
+      [.homes[] | .id as $h | ((.projects // []) + (.route_projects // [])) | unique[]
+        | select(ascii_downcase == $n) | {home: $h, repo: .}] | unique_by(.home)
+      | if any(.[]; .home == $o) then
+          (map(select(.home == $o))[0].repo) as $r
+          | (map(select(.home != $o) | .home) | join(", ")) as $others
+          | "warn\t\($n) matches the \($r) repository \($o) works on; allowed (ADR-0042), but prose will mix the navigator and the repository"
+            + (if $others == "" then "" else " (\($others) also hold a copy)" end)
+        else .[] | "refuse\t\($n) is a repository registered in \(.home)" end
+      ' --arg o "$old" "$before"
   owners=$( { origin_owners "$MAIN_ABS"; while IFS= read -r id; do
       home=$(home_path "$id" 2>/dev/null) || continue
       [ -d "$home" ] && origin_owners "$home"
@@ -1460,6 +1471,8 @@ render_rename_plan() {  # <plan>
           else "  workspace \($p.endpoint.workspace_id) is not live; the restart stands up \($p.want_label)" end)
        else empty end),
       "  status log moves as one file, unchanged (sha256 \($p.status_sha256[0:12]))",
+      (if ($p.channel_paths // []) == [] then empty
+       else "  channel paths rewritten to \($p.new) (the charter and its copies; nothing else is rewritten):", ($p.channel_paths[] | "    " + .) end),
       "  records carried: \($p.records | map(select(.action == "move")) | length) moved, \($p.records | map(select(.action == "drop")) | length) dropped for the restart to regenerate, \($p.requests | length) request record(s) re-keyed",
       "  records written: data/secondmates.md route, \($p.home)/.fm-secondmate-home, state/\($p.new).meta, data/navigator-aliases.md"
         + (if $p.pin != "" then ", config/secondmate-harness" else "" end)
@@ -1468,15 +1481,73 @@ render_rename_plan() {  # <plan>
   ' "$1"
 }
 
-# Rewrite <file> through a temp file in its own directory: <awk program> reads
-# the old file and prints the new one.
-rewrite_file() {  # <file> <awk-program> [awk -v assignments...]
-  local file=$1 prog=$2 tmp
-  shift 2
+# Rewrite <file> through a temp file in its own directory: <command> <file>
+# reads the old file and prints the new one.
+rewrite_through() {  # <file> <command...>
+  local file=$1 tmp
+  shift
   tmp=$(mktemp "${file%/*}/.po-navigator.XXXXXX") || return 1
-  if ! awk "$@" "$prog" "$file" > "$tmp"; then rm -f "$tmp"; return 1; fi
+  if ! "$@" "$file" > "$tmp"; then rm -f "$tmp"; return 1; fi
   chmod --reference="$file" "$tmp" 2>/dev/null || chmod "$(stat -c %a "$file" 2>/dev/null || stat -f %Lp "$file")" "$tmp" 2>/dev/null || true
   mv -f -- "$tmp" "$file"
+}
+
+rewrite_file() {  # <file> <awk-program> [awk -v assignments...]
+  local file=$1 prog=$2
+  shift 2
+  rewrite_through "$file" awk "$@" "$prog"
+}
+
+# The charter and its main-home copies name the parent channel by absolute
+# main-home path (<main>/state/<id>.status, <id>.inbox, and any other
+# <main>/state/<id>.<suffix> the charter scaffold writes); the restarted
+# navigator writes to and reads from those paths, so a rename rewrites exactly
+# them and nothing else. <dir> is data/<id> in the main home.
+charter_files() {  # <dir>
+  printf '%s\n' "$NAV_HOME/data/charter.md" "$MAIN_ABS/$1/brief.md" "$MAIN_ABS/$1/launch-brief.md"
+}
+
+# find prints "<line>\t<path>" for each channel path naming <old>; fix prints
+# the file with those paths naming <new>. Both spellings of the main home's
+# path (physical and as FM_HOME gives it) are matched; a bare word never is.
+channel_paths() {  # find|fix <old> <new> <file>
+  local logical
+  logical=$(cd "$FM_HOME" 2>/dev/null && pwd -L) || logical=''
+  PO_MODE=$1 PO_OLD=$2 PO_NEW=$3 PO_P1=$MAIN_ABS PO_P2=$logical perl -ne '
+    BEGIN {
+      my %seen; @p = grep { length && !$seen{$_}++ } @ENV{qw(PO_P1 PO_P2)};
+      @re = map { [$_, qr{(?<![A-Za-z0-9._~/-])\Q$_\E/state/\Q$ENV{PO_OLD}\E(?=\.[A-Za-z0-9_-])}] } @p;
+    }
+    if ($ENV{PO_MODE} eq "fix") {
+      for my $r (@re) { my ($p, $q) = @$r; s{$q}{$p/state/$ENV{PO_NEW}}g }
+      print;
+    } else {
+      for my $r (@re) {
+        my $q = $r->[1];
+        while (/$q(\.[A-Za-z0-9._-]*)/g) { print "$.\t$r->[0]/state/$ENV{PO_OLD}$1\n" }
+      }
+    }' "$4"
+}
+
+# Rewrite the channel paths in every charter file that has one; idempotent.
+charter_paths_rewrite() {  # <old> <new> <dir>
+  local f
+  while IFS= read -r f; do
+    [ -f "$f" ] && [ ! -L "$f" ] || continue
+    [ -n "$(channel_paths find "$1" "$2" "$f")" ] || continue
+    rewrite_through "$f" channel_paths fix "$1" "$2" || { printf 'po-navigator: could not rewrite the channel paths in %s\n' "$f" >&2; return 1; }
+  done < <(charter_files "$3")
+}
+
+# Channel paths still naming <old>, one "<file> line <n>: <path>" per hit.
+charter_paths_left() {  # <old> <dir>
+  local f
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    channel_paths find "$1" "$1" "$f" | while IFS=$'\t' read -r n p; do
+      printf '%s line %s: %s\n' "$f" "$n" "$p"
+    done
+  done < <(charter_files "$2")
 }
 
 carry_one() {  # <action> <from-rel> <to-rel>
@@ -1758,12 +1829,13 @@ rename_plan_json() {  # <endpoint-json> <before.json>
     --argjson endpoint "$1" --arg want "$RENAME_WANT" \
     --argjson old_labels "$(printf '%s\n' "$RENAME_ACCEPT" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
     --argjson records "$records" --argjson requests "$requests" --arg pin "$pin" \
+    --argjson channel_paths "$(charter_paths_left "$OLD" "data/$OLD" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
     --argjson warnings "$(printf '%s\n' "$RENAME_WARNINGS" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
     --slurpfile b "$2" \
     '($b[0].homes[] | select(.id == $old)) as $h
      | {schema:"po-navigator-rename-plan.v1", op:$op, old:$old, new:$new, home:$home, date:$date,
         endpoint:$endpoint, want_label:$want, old_labels:$old_labels, pin:$pin,
-        records:$records, requests:$requests, warnings:$warnings,
+        records:$records, requests:$requests, channel_paths:$channel_paths, warnings:$warnings,
         status_sha256: ($h.status_log.sha256 // ""),
         counts: {open: [$h.items[] | select(.state != "done")] | length,
                  held: [$h.items[] | select(.state == "queued" and .held == "yes")] | length,
@@ -1908,6 +1980,10 @@ cmd_rename() {
     pin_rekey "$OLD" "$NEW" || exit 1
     journal step rekeyed
   fi
+  if ! journal_has step channel-paths; then
+    charter_paths_rewrite "$OLD" "$NEW" "data/$NEW" || exit 1
+    journal step channel-paths
+  fi
   if ! journal_has step identity; then
     registry_rename_line "$OLD" "$NEW" || exit 1
     marker_write "$NAV_HOME" "$NEW" || exit 1
@@ -1923,7 +1999,7 @@ cmd_rename() {
   fi
   # Verify the records before anything is restarted.
   local failures
-  named_records "$OLD" | cut -f2 > "$TMP/residual"
+  { named_records "$OLD" | cut -f2; charter_paths_left "$OLD" "data/$NEW"; } > "$TMP/residual"
   rename_facts "$NEW" "$NAV_HOME" > "$TMP/facts-after.json"
   snapshot_json > "$AFTER"
   if ! failures=$(verify_rename "$PLAN" "$BEFORE" "$AFTER" "$FACTS_BEFORE" "$TMP/facts-after.json" "$TMP/residual"); then
