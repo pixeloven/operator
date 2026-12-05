@@ -73,7 +73,7 @@ On the t3code backend, follow the [per-directory worker-channel contract](../../
 
 ## Account connectors
 
-A Claude ship or scout launch's inline `--settings` lists the claude.ai Gmail, Google Calendar, Google Drive, Hugging Face, and Notion connectors under `deniedMcpServers`, so they never load into a task worker while Context7 stays; a secondmate and the captain's own session keep every connector, and `../../../../../bin/fm-spawn.sh` owns the exact list.
+A Claude ship or scout launch's inline `--settings` lists the claude.ai Gmail, Google Calendar, Google Drive, and Notion connectors under `deniedMcpServers`, so they never load into a task worker, while Context7 and Hugging Face, which workers use for library documentation and model work, stay; a secondmate and the captain's own session keep every connector, and `../../../../../bin/fm-spawn.sh` owns the exact list.
 
 ## Skill listing budget
 
