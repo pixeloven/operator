@@ -2143,7 +2143,7 @@ test_claude_forwards_firstmate_config_dir_when_set() {
   status=$?
   expect_code 0 "$status" "claude spawn with CLAUDE_CONFIG_DIR set should succeed"
   launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
-  assert_contains "$launch" "CLAUDE_CONFIG_DIR='$CASE_DIR/claude-work' env -u CURSOR_AGENT -u CURSOR_INVOKED_AS -u GEMINI_CLI CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false CLAUDE_CODE_SEND_FEEDBACK=0 claude --dangerously-skip-permissions $(claude_worker_add_dirs "$HOME_DIR" "$id")--settings '{\"feedbackDrafts\":\"off\",\"disableAgentView\":true,\"attribution\":{\"commit\":\"\",\"pr\":\"\",\"sessionUrl\":false}}'" \
+  assert_contains "$launch" "CLAUDE_CONFIG_DIR='$CASE_DIR/claude-work' env -u CURSOR_AGENT -u CURSOR_INVOKED_AS -u GEMINI_CLI CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false CLAUDE_CODE_SEND_FEEDBACK=0 claude --dangerously-skip-permissions $(claude_worker_add_dirs "$HOME_DIR" "$id")--settings '{\"feedbackDrafts\":\"off\",\"disableAgentView\":true,\"deniedMcpServers\":[{\"serverName\":\"claude.ai Gmail\"},{\"serverName\":\"claude.ai Google Calendar\"},{\"serverName\":\"claude.ai Google Drive\"},{\"serverName\":\"claude.ai Notion\"}],\"attribution\":{\"commit\":\"\",\"pr\":\"\",\"sessionUrl\":false}}'" \
     "claude launch did not forward firstmate's CLAUDE_CONFIG_DIR to the crewmate pane"
   pass "claude forwards firstmate's CLAUDE_CONFIG_DIR so the crewmate uses the same credential store"
 }
@@ -2382,6 +2382,48 @@ test_claude_secondmate_launch_carries_the_attribution_policy() {
   launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
   assert_attribution_policy "$launch" "claude secondmate"
   pass "a claude secondmate launch carries the attribution-off policy too"
+}
+
+# Ship and scout launches deny the claude.ai account connectors a task worker
+# never uses, keeping Context7 and Hugging Face; a secondmate keeps every connector.
+CLAUDE_WORKER_DENIED_CONNECTORS='["claude.ai Gmail","claude.ai Google Calendar","claude.ai Google Drive","claude.ai Notion"]'
+
+test_claude_task_launches_deny_unused_connectors_but_secondmate_keeps_them() {
+  local rec id sm out status launch settings kind
+  for kind in ship scout; do
+    id=profile-claude-connectors-$kind-z28
+    rec=$(make_spawn_case "profile-claude-connectors-$kind" claude "$id")
+    read_case_record "$rec"
+    if [ "$kind" = scout ]; then
+      out=$(run_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR" --scout)
+    else
+      out=$(run_ship_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$PROJ_DIR")
+    fi
+    status=$?
+    expect_code 0 "$status" "claude $kind spawn should succeed"$'\n'"$out"
+    settings=$(claude_settings_json_arg "$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")")
+    printf '%s' "$settings" | jq -e --argjson want "$CLAUDE_WORKER_DENIED_CONNECTORS" \
+      '.deniedMcpServers == ($want | map({serverName: .}))' >/dev/null \
+      || fail "claude $kind launch settings do not deny exactly the four unused connectors: $settings"
+    printf '%s' "$settings" | jq -e '[.deniedMcpServers[].serverName] | index("claude.ai Context7") | not' >/dev/null \
+      || fail "claude $kind launch settings deny Context7: $settings"
+    printf '%s' "$settings" | jq -e '[.deniedMcpServers[].serverName] | index("claude.ai Hugging Face") | not' >/dev/null \
+      || fail "claude $kind launch settings deny Hugging Face: $settings"
+  done
+
+  id=profile-claude-connectors-secondmate-z29
+  rec=$(make_spawn_case profile-claude-connectors-secondmate claude "$id")
+  read_case_record "$rec"
+  sm="$CASE_DIR/secondmate-home"
+  make_seeded_secondmate_home "$sm" "$id"
+  out=$(run_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$LAUNCH_LOG" "$id" "$sm" --secondmate)
+  status=$?
+  expect_code 0 "$status" "secondmate claude spawn should succeed"$'\n'"$out"
+  launch=$(fm_test_launch_unframe "$(cat "$LAUNCH_LOG")")
+  settings=$(claude_settings_json_arg "$launch")
+  printf '%s' "$settings" | jq -e 'has("deniedMcpServers") | not' >/dev/null \
+    || fail "claude secondmate launch settings deny connectors: $settings"
+  pass "claude ship and scout launches deny the four unused claude.ai connectors while a secondmate keeps them"
 }
 
 test_active_dispatch_profile_does_not_block_secondmate_launch() {
@@ -2757,7 +2799,7 @@ claude_expected_launch() {  # <launch> <home> <id> <permission-flag>
   [ "$(printf '%s' "$doorbell" | "$ROOT/bin/fm-operational-input.sh" doorbell-kind)" = launch-brief ] \
     || doorbell="not a launch-brief doorbell"
   quoted="'$(printf '%s' "$doorbell" | sed "s/'/'\\\\''/g")'"
-  printf '%s' "export COMPACT_ADVISER_DISABLE=1; $(task_inbox_export "$2" "$3")$(fm_test_launch_git_prefix "$1")export FM_HOME='$2'; env -u CURSOR_AGENT -u CURSOR_INVOKED_AS -u GEMINI_CLI CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false CLAUDE_CODE_SEND_FEEDBACK=0 claude $4 $(claude_worker_add_dirs "$2" "$3")--settings '{\"feedbackDrafts\":\"off\",\"disableAgentView\":true,\"attribution\":{\"commit\":\"\",\"pr\":\"\",\"sessionUrl\":false}}' $CLAUDE_CONTROL_CHANNEL_FLAG $quoted"
+  printf '%s' "export COMPACT_ADVISER_DISABLE=1; $(task_inbox_export "$2" "$3")$(fm_test_launch_git_prefix "$1")export FM_HOME='$2'; env -u CURSOR_AGENT -u CURSOR_INVOKED_AS -u GEMINI_CLI CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false CLAUDE_CODE_SEND_FEEDBACK=0 claude $4 $(claude_worker_add_dirs "$2" "$3")--settings '{\"feedbackDrafts\":\"off\",\"disableAgentView\":true,\"deniedMcpServers\":[{\"serverName\":\"claude.ai Gmail\"},{\"serverName\":\"claude.ai Google Calendar\"},{\"serverName\":\"claude.ai Google Drive\"},{\"serverName\":\"claude.ai Notion\"}],\"attribution\":{\"commit\":\"\",\"pr\":\"\",\"sessionUrl\":false}}' $CLAUDE_CONTROL_CHANNEL_FLAG $quoted"
 }
 
 test_claude_permission_mode_absent_defaults_to_bypass() {
@@ -3114,6 +3156,7 @@ test_claude_crewmate_launch_carries_the_attribution_policy
 test_keep_ai_trailers_omits_attribution_settings_and_strip_hooks
 test_keep_ai_trailers_reaches_secondmate_crew_launches
 test_claude_secondmate_launch_carries_the_attribution_policy
+test_claude_task_launches_deny_unused_connectors_but_secondmate_keeps_them
 test_active_dispatch_profile_does_not_block_secondmate_launch
 
 echo "# all fm-spawn-dispatch-profile tests passed"

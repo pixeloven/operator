@@ -71,6 +71,10 @@ A Claude task worker's launch brief and Firstmate steering-inbox messages arrive
 A `--secondmate` launch omits the statement because a secondmate operates under its own supervisor contract instead of a task worker's.
 On the t3code backend, follow the [per-directory worker-channel contract](../../../../../docs/t3code-backend.md#per-directory-harness-environment).
 
+## Account connectors
+
+A Claude ship or scout launch's inline `--settings` lists the claude.ai Gmail, Google Calendar, Google Drive, and Notion connectors under `deniedMcpServers`, so they never load into a task worker, while Context7 and Hugging Face, which workers use for library documentation and model work, stay; a secondmate and the captain's own session keep every connector, and `../../../../../bin/fm-spawn.sh` owns the exact list.
+
 ## Skill listing budget
 
 Claude Code lists every skill name but keeps descriptions only within a budget of 1% of the model's context window, and on overflow it drops descriptions from the least-invoked skills first ([skills](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short), read 2026-10-19).

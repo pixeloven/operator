@@ -7653,7 +7653,14 @@ case "$LAUNCH" in
     # the background leaves its endpoint while a client there still reads
     # alive, and its /exit then only detaches, so no lifecycle verb could stop
     # it. The user's own Claude settings are never touched.
-    claude_settings="'{\"feedbackDrafts\":\"off\",\"disableAgentView\":true__CLAUDEATTRIBUTION__}'"
+    # deniedMcpServers drops the claude.ai account connectors a ship or scout
+    # never uses (Gmail, Google Calendar, Google Drive, Notion), whose tool
+    # names and server instructions would otherwise load into every worker's
+    # first turn. Context7 and Hugging Face stay: workers use Hugging Face for
+    # model work. Claude Code matches a connector by its display name. A
+    # secondmate's settings file omits the list, so it and the captain's own
+    # session keep them all.
+    claude_settings="'{\"feedbackDrafts\":\"off\",\"disableAgentView\":true,\"deniedMcpServers\":[{\"serverName\":\"claude.ai Gmail\"},{\"serverName\":\"claude.ai Google Calendar\"},{\"serverName\":\"claude.ai Google Drive\"},{\"serverName\":\"claude.ai Notion\"}]__CLAUDEATTRIBUTION__}'"
     LAUNCH=${LAUNCH//__CLAUDESETTINGS__/$claude_settings}
   fi
   ;;
