@@ -54,6 +54,7 @@ Use [`_template.md`](_template.md).
 | [0040](0040-carry-secondmate-crew-regroup.md) | Carry the Herdr regroup of a relaunched secondmate's crew until a sync brings it | Accepted | Pull request #78: a relaunched navigator's crew stayed under another parent; self-retiring local carry |
 | [0041](0041-bug-fix-carries-in-one-register.md) | Bug-fix carries are rows in one carry register | Accepted | Architecture review of upstream synchronization; amends ADR-0001 and ADR-0020 |
 | [0042](0042-navigator-reorganisation-tool.md) | Navigators are reorganised with one PixelOven tool, starting with inventory and move | Accepted (amended 2026-11-29 by the rename slice) | Navigator rename and reorganisation design; the operator's decisions of 2026-11-27 and 2026-11-28 |
+| [0043](0043-task-workers-deny-unused-claude-ai-connectors.md) | Claude task workers launch without the unused claude.ai connectors | Accepted | The operator's 2026-12-05 decision on the main-lane Reddit proposals |
 
 Exceptions to ADR-0017's go-public criteria that the operator has approved are recorded in
 [`0017-go-public-exceptions.md`](0017-go-public-exceptions.md).

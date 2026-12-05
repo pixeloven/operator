@@ -183,3 +183,8 @@ path	tests/fm-secondmate-liveness.test.sh	ADR-0039	sync	-	secondmate endpoint oc
 path	tests/fm-session-start.test.sh	ADR-0039	sync	-	secondmate endpoint occupant check
 path	bin/fm-spawn.sh	ADR-0040	sync	-	Herdr regroup of a relaunched secondmate's crew
 path	docs/herdr-backend.md	ADR-0040	sync	-	Herdr regroup of a relaunched secondmate's crew
+path	bin/fm-spawn.sh	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
+path	.agents/skills/harness-adapters/references/harness/claude.md	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
+path	tests/fm-spawn-dispatch-profile.test.sh	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
+path	tests/fm-backend-orca.test.sh	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
+path	docs/documentation-audiences.json	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
