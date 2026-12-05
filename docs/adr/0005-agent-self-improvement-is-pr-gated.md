@@ -4,6 +4,7 @@
 - **Date:** 2026-08-16
 - **Deciders:** Brian Gebel (the operator), with Claude Code
 - **Source:** Program plan decision **D-05**; requirement **O-4**
+- **Amended:** 2026-12-05 by [Amendment 1: the shared merge table](#amendment-1-the-shared-merge-table-2026-12-05), which replaces the always-human-merge rule
 
 ## Context
 
@@ -83,3 +84,13 @@ delivery posture `no-mistakes`.**
   The harness gates are deliberately disabled at launch, so there is no sandbox
   to fall back on. This alternative is listed because it is the assumption a
   reader is most likely to arrive with.
+
+## Amendment 1: the shared merge table (2026-12-05)
+
+The operator decided on 2026-12-05 that this repository follows the same merge table as every other repository the operator owns, the "Merging" section of [`CONTRIBUTING.md`](../../CONTRIBUTING.md#merging).
+In the operator's words: auto-merge for all our projects under the agreed criteria, with the rule placed in a "CONTRIBUTING.md + one-line AGENTS.md pointer", "same text everywhere".
+That decision applies the table here too, auto-merge included, when a change is clearly aligned and low risk under every gate.
+
+1. This amendment replaces the decision's "Humans merge" rule: the no-autonomous-merge-path and no-`+yolo` statements no longer hold for this repository.
+2. The rest of the decision stands: every agent-authored change still arrives as a pull request through the full `no-mistakes` pipeline, and a task still cannot opt into a lighter delivery mode.
+3. The table's gate 4 counts agent instructions and safety rules as sensitive, so the hooks, guards, gates, launch templates, and authority-touching `bin/` changes this ADR names as the high-risk class still reach the operator as Review before any merge word.
