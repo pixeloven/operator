@@ -1,0 +1,1 @@
+{"mcp_servers":[{"name":"claude.ai Claude Docs","status":"connected"},{"name":"claude.ai Hugging Face","status":"connected"},{"name":"claude.ai Context7","status":"connected"}],"mcp_tool_server_prefixes":["claude_ai_Claude_Docs","claude_ai_Context7","claude_ai_Hugging_Face"]}

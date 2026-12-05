@@ -98,7 +98,7 @@ ok - exclusions stay in the home that configured them and skip secondmate agents
 ok - batch dispatch forwards shared --harness, --model, and --effort to every pair
 ok - claude forwards firstmate's CLAUDE_CONFIG_DIR so the crewmate uses the same credential store
 ok - the primary-owned Lavish server address reaches every worker launch
-cat: /tmp/fm-spawn-dispatch-profile.a8vQvg/profile-lavish-ambient/pane.log: No such file or directory
+cat: /tmp/fm-spawn-dispatch-profile.nptFUa/profile-lavish-ambient/pane.log: No such file or directory
 ok - absent Lavish configuration preserves the destination environment
 ok - claude omits the config-dir prefix when firstmate runs with the single-store default
 ok - absent config/claude-permission-mode defaults to --dangerously-skip-permissions
@@ -116,7 +116,7 @@ ok - a claude crewmate launch carries the attribution-off policy in its own sett
 ok - keep-ai-trailers omits Claude attribution settings and the pane strip hooks
 ok - keep-ai-trailers is inherited so a secondmate's crew launch keeps AI trailers
 ok - a claude secondmate launch carries the attribution-off policy too
-ok - claude ship and scout launches deny the five unused claude.ai connectors while a secondmate keeps them
+ok - claude ship and scout launches deny the four unused claude.ai connectors while a secondmate keeps them
 ok - active crew-dispatch profile does not block secondmate launches
 # all fm-spawn-dispatch-profile tests passed
 exit=0
