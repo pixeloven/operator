@@ -5,8 +5,10 @@
 `operator` registers **its own repository** in **its own** project registry, at delivery
 posture **`no-mistakes`**. Every agent-authored change to this repository — including an
 overnight autonomous run — therefore arrives as a pull request that has been through the
-full validation pipeline. Humans merge. There is no path by which the fleet edits itself
-without review.
+full validation pipeline. Merging follows the shared rule in
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md#merging), as
+[ADR-0005 Amendment 1](../adr/0005-agent-self-improvement-is-pr-gated.md#amendment-1-the-shared-merge-table-2026-12-05)
+records. There is no path by which the fleet edits itself without the pipeline.
 
 This document records what that means concretely, where the state lives, and how to
 reproduce it on a new machine.
@@ -64,8 +66,9 @@ no-mistakes off
 not the conditional policy, because O-4 admits no "internal-only" exemption for this
 repository — the fleet's own code is never the low-stakes case.
 
-`+yolo` is **off**, and stays off. It is a separate axis from the delivery mode and is
-enabled only on the human's explicit instruction.
+`+yolo` is a separate axis from the delivery mode and is enabled only on the human's
+explicit instruction. Which merges may proceed without the maintainer's merge word is owned
+by the Merging section of [`CONTRIBUTING.md`](../../CONTRIBUTING.md#merging).
 
 ## 3. Provisioning it
 

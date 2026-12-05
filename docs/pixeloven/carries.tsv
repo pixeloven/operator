@@ -31,6 +31,8 @@ regex	\.claude/mods/firstmate-calm/tests/po-[a-z0-9-]+\.test\.ts	ADR-0020	decisi
 regex	\.pi/extensions/lib/po-[a-z0-9-]+\.ts	ADR-0020	decision	-	theme module symlinks for Pi
 path	README.md	ADR-0001	decision	-	the PixelOven banner block, held by A5
 path	NOTICE	ADR-0001	decision	-	attribution and the fork point
+path	AGENTS.md	ADR-0005	decision	-	the one Merging pointer line, held by A9
+path	CONTRIBUTING.md	ADR-0005	decision	-	the shared Merging section
 path	bin/fm-delivery-lane.sh	ADR-0008	decision	-	autonomous delivery lane
 path	bin/fm-spawn.sh	ADR-0008	decision	-	autonomous delivery lane
 path	docs/verification/delivery-lane.md	ADR-0008	decision	-	autonomous delivery lane

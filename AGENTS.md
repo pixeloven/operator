@@ -227,6 +227,7 @@ Supervise all live work under section 8.
 
 ### Selected delivery path and merge authority
 
+Merging: follow the alignment and risk/complexity rule in CONTRIBUTING.md (Merging); its Auto level applies only through a project's yolo posture and bin/fm-pr-merge.sh.
 The selected delivery path owns its own rigor.
 When no-mistakes is selected, no-mistakes alone owns review, fixes, tests, documentation, push, PR, and CI; otherwise follow the faster path without adding an independent reviewer.
 Never hold work outside no-mistakes for a manual clean verdict, stack serial manual reviews, or infer authority for one from security, architecture, or risk alone.

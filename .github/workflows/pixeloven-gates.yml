@@ -262,9 +262,10 @@ jobs:
 
           echo '== A9 - the ADR-0016 persona hunks stay exactly as listed, and every ADR-0020 theme hook matches its registry row'
           changed() { git diff -U0 "$PIN" -- "$1" | grep -E '^[-+]' | grep -vE '^(\+\+\+ b/|--- a/)' || true; }
-          out=$(changed AGENTS.md | grep -vE '^\+Persona: ' || true)
-          [ -z "$out" ] || { printf '%s\n' "$out"; bad "A9: AGENTS.md differs from upstream beyond the one Persona line"; }
+          out=$(changed AGENTS.md | grep -vE '^\+(Persona|Merging): ' || true)
+          [ -z "$out" ] || { printf '%s\n' "$out"; bad "A9: AGENTS.md differs from upstream beyond the one Persona line and the one Merging line"; }
           [ "$(changed AGENTS.md | grep -cE '^\+Persona: ' || true)" -le 1 ] || bad "A9: AGENTS.md carries more than one Persona line"
+          [ "$(changed AGENTS.md | grep -cE '^\+Merging: ' || true)" -le 1 ] || bad "A9: AGENTS.md carries more than one Merging line"
           cat > "$RUNNER_TEMP/a9-allowed" <<'A9'
           +EOF
           +  "${BASH_SOURCE[0]%/*}/po-theme.sh" worker-line 2>/dev/null || true

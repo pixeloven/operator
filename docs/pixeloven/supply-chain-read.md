@@ -240,7 +240,7 @@ It is a local, user-owned, `.gitignore`d file that firstmate itself generates
 (it sets one variable, `FM_CHECK_INTERVAL=30`). Not a vulnerability — but it *is*
 a config-file-to-code-execution path, which is precisely why
 [ADR-0005](../adr/0005-agent-self-improvement-is-pr-gated.md) puts agent-authored
-changes to this repository behind human merge.
+changes to this repository behind the full pull-request pipeline.
 
 ### F-7b · Repository hygiene — **CLEAN**
 

@@ -75,6 +75,7 @@ This remains the identity exception recorded in ADR-0001.
 Companion tools are acquired exactly as upstream acquires them, so no upstream file carries a PixelOven tool-source hunk ([ADR-0015](../adr/0015-companion-tools-from-upstream-sources.md)).
 Assertion A8 fails if a tracked file outside decision and documentation history selects a PixelOven companion fork again.
 
+ADR-0005 Amendment 1 owns the shared Merging section in `CONTRIBUTING.md` and its one `Merging: ` pointer line in `AGENTS.md`, which assertion A9 holds to one line.
 ADR-0008 owns the isolated unsigned delivery lane and ADR-0022 its one `docs/configuration.md` section for an operator-configured GitHub credential helper, ADR-0011 owns the exact standard GitHub-hosted workflow routing exceptions, ADR-0012 owns the exact notification-reconciliation exceptions, ADR-0013 owns the archived captain-hold completion exception, ADR-0015 owns the documentation-audience entries that classify PixelOven prose, and ADR-0016 owns the persona hunks: one line in `AGENTS.md` and the worker-vocabulary and themed-vocative hunks in `bin/fm-dod-lib.sh`, which assertion A9 holds to exactly the lines that ADR lists.
 ADR-0021 is retired: the sixth synchronization brought upstream's Herdr slash-popup composer fix, and every path it carried returned to upstream bytes.
 ADR-0023 lets `bin/fm-pr-merge.sh` accept a repeated `--allow-red` waiver, with its tests, until an upstream synchronization brings an equivalent change.
@@ -140,7 +141,7 @@ git merge --no-ff firstmate-upstream/main           # on a branch, into a PR
 
 ## Contributing
 
-[`CONTRIBUTING.md`](../../CONTRIBUTING.md) is upstream's file, kept byte-identical so it never conflicts ([ADR-0015](../adr/0015-companion-tools-from-upstream-sources.md)).
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md) is upstream's file, kept byte-identical except for the shared Merging section that [ADR-0005 Amendment 1](../adr/0005-agent-self-improvement-is-pr-gated.md#amendment-1-the-shared-merge-table-2026-12-05) carries ([ADR-0015](../adr/0015-companion-tools-from-upstream-sources.md)).
 Its workflow applies here with `pixeloven/operator` as the parent repository and your fork of `operator` as the `no-mistakes init --fork-url` target.
 The `Require no-mistakes` check enforces the same delivery evidence on every pull request to this repository.
 
