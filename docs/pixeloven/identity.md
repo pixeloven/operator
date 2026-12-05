@@ -243,12 +243,13 @@ git grep -nE 'fm-install-pixel''oven-tool|pixeloven/(gh-axi|chrome-devtools-axi|
 The installer name is split in the pattern so the gate's own source cannot match itself.
 
 **A9 - the persona hunks stay exactly as [ADR-0016](../adr/0016-persona-themed-at-the-edge.md) lists them, and every theme hook matches its registry row ([ADR-0020](../adr/0020-themes-first-class.md)).**
-`AGENTS.md` may differ from the pin by exactly one added line beginning `Persona: `, and `bin/fm-dod-lib.sh` only by ADR-0016's exact added and removed lines, each at most once, with no mode change on either file:
+`AGENTS.md` may differ from the pin by at most one added line beginning `Persona: ` and at most one added line beginning `Merging: ` ([ADR-0005 Amendment 1](../adr/0005-agent-self-improvement-is-pr-gated.md#amendment-1-the-shared-merge-table-2026-12-05)), and `bin/fm-dod-lib.sh` only by ADR-0016's exact added and removed lines, each at most once, with no mode change on either file:
 
 ```sh
 changed() { git diff -U0 "$PIN" -- "$1" | grep -E '^[-+]' | grep -vE '^(\+\+\+ b/|--- a/)'; }
-changed AGENTS.md | grep -vE '^\+Persona: '
+changed AGENTS.md | grep -vE '^\+(Persona|Merging): '
 [ "$(changed AGENTS.md | grep -cE '^\+Persona: ')" -le 1 ] || echo 'more than one Persona line'
+[ "$(changed AGENTS.md | grep -cE '^\+Merging: ')" -le 1 ] || echo 'more than one Merging line'
 cat > /tmp/a9-allowed <<'A9'
 +EOF
 +  "${BASH_SOURCE[0]%/*}/po-theme.sh" worker-line 2>/dev/null || true

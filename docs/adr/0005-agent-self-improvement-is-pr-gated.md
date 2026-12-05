@@ -94,3 +94,4 @@ That decision applies the table here too, auto-merge included, when a change is 
 1. This amendment replaces the decision's "Humans merge" rule: the no-autonomous-merge-path and no-`+yolo` statements no longer hold for this repository.
 2. The rest of the decision stands: every agent-authored change still arrives as a pull request through the full `no-mistakes` pipeline, and a task still cannot opt into a lighter delivery mode.
 3. The table's gate 4 counts agent instructions and safety rules as sensitive, so the hooks, guards, gates, launch templates, and authority-touching `bin/` changes this ADR names as the high-risk class still reach the operator as Review before any merge word.
+4. `CONTRIBUTING.md` and `AGENTS.md` are upstream-owned files, so this amendment carries the Merging section and the one `Merging: ` pointer line in the carry register (`docs/pixeloven/carries.tsv`), and gate A9 holds `AGENTS.md` to that one added line beside ADR-0016's Persona line.
