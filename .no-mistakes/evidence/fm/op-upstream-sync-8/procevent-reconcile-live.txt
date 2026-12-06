@@ -1,0 +1,24 @@
+=== config/procevent-publish-once absent ===
+$ fm-procevent.sh reconcile (#1)
+reconciled: published=1 started=0 stopped=0 uncertain=0 failed=0 queued=0
+[exit=0] wake-queue rows=1 seq=1
+$ fm-procevent.sh reconcile (#2)
+reconciled: published=1 started=0 stopped=0 uncertain=0 failed=0 queued=1
+[exit=0] wake-queue rows=1 seq=1
+$ fm-procevent.sh reconcile (#3)
+reconciled: published=1 started=0 stopped=0 uncertain=0 failed=0 queued=1
+[exit=0] wake-queue rows=1 seq=1
+--- state/.wake-queue ---
+1796593094	1	check	procevent:src-cut:7	check: procevent lavish src-cut 7
+=== config/procevent-publish-once present ===
+$ fm-procevent.sh reconcile (#1)
+reconciled: published=1 started=0 stopped=0 uncertain=0 failed=0 queued=0
+[exit=0] wake-queue rows=1 seq=1
+$ fm-procevent.sh reconcile (#2)
+reconciled: published=1 started=0 stopped=0 uncertain=0 failed=0 queued=1
+[exit=0] wake-queue rows=1 seq=1
+$ fm-procevent.sh reconcile (#3)
+reconciled: published=1 started=0 stopped=0 uncertain=0 failed=0 queued=1
+[exit=0] wake-queue rows=1 seq=1
+--- state/.wake-queue ---
+1796593095	1	check	procevent:src-cut:7	check: procevent lavish src-cut 7

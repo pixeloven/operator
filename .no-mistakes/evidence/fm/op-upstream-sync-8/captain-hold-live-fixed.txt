@@ -1,0 +1,50 @@
+$ tasks-axi add sample-review Review a sample change --kind scout --repo sample --start
+ok: added sample-review (scout, repo sample) -> In flight
+task:
+  id: sample-review
+  title: Review a sample change
+  state: in_flight
+  blocked: no
+  blocked_by: none
+  held: no
+  hold_reason: "-"
+  hold_kind: "-"
+  hold_until: "-"
+  kind: scout
+  repo: sample
+  priority: "-"
+  created: 2026-12-06
+  closed: "-"
+  deps: none
+  links: none
+  body: ""
+help[2]:
+  - Run `tasks-axi done sample-review --pr <url>` when it ships
+  - Run `tasks-axi block sample-review --by <other>` to record a dependency
+[exit=0]
+$ {run-worktree}/bin/fm-captain-hold.sh hold sample-call --title Which change first --reason captain choice pending --repo sample
+sample-call
+[exit=0]
+$ {run-worktree}/bin/fm-captain-hold.sh answer sample-call --decision-file /tmp/fm-lab.ap61dt/decision.txt
+answered: sample-call
+[exit=0]
+$ tasks-axi prune --state done --keep 0
+ok: prune done -> archived 1 (kept 0)
+help[1]:
+  - Run `tasks-axi list --state done` to see retained Done items
+[exit=0]
+--- archived record (data/done-archive.md) ---
+
+## Archived 2026-12-06
+- [x] sample-call - Which change first (repo: sample) (kind: captain) (done 2026-12-06) (hold: fm-hold-v1:Y2FwdGFpbiBjaG9pY2UgcGVuZGluZw==) (hold-kind: captain)
+  Resolution recorded by fm-captain-hold.
+  Decision digest: e9074bc57fefc523661ec4280ee569d1a195e3555a6734b94b04afcb20da3fee
+  Resolution mode: answered
+
+  Captain decision:
+  Ship the smaller change first.
+  Selected answer: Ship the smaller change first.
+
+$ {run-worktree}/bin/fm-captain-hold.sh complete sample-review sample-call
+complete: sample-review captain-call inventory reviewed (sample-call) [no recorded origin on: sample-call; not checked against sample-review]
+[exit=0]

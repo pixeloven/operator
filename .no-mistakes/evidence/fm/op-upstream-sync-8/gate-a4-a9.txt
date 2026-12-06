@@ -1,0 +1,6 @@
+$ bin/po-carries.sh check-paths 3999bba9e2e50291dd2f600a634077a8987605d2
+carries: every path that differs from 3999bba9e2e50291dd2f600a634077a8987605d2 is covered
+exit=0
+$ bin/po-theme.sh registry check-diff 3999bba9e2e50291dd2f600a634077a8987605d2
+registry: every hook line in the registered upstream files matches its row
+exit=0
