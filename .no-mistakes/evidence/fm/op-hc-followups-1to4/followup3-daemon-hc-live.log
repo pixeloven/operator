@@ -1,0 +1,30 @@
+lab core session fm-hclab-daemon-2809595-7988 ready (server pid 2809663)
+=== 1) markers name this terminal on its own core
+--- screen of fm-hclab-daemon-2809595-7988:t1 (sup-own):
+⬢ [ubuntu-dev] 01M967F3S5V4D86XR6M21GHM6D  HEAD
+❯ env | grep -E '^HC_(SESSION|TERMINAL_ID|TERMINAL_SOCKET)=' | sort; env -u NO_MISTAKES_GATE -u FM_GATE_REFUSE_BYPASS -u FM_ROOT_OVERRIDE -u FM_STATE_OVERRIDE -u FM_DATA_OVERRIDE -u FM_CONFIG_OVERRIDE -u FM_PROJECTS_OVERRIDE -u TMUX -u TMUX_PANE -u HERDR_ENV -u HERDR_PANE_ID -u TERM_PROGRAM  FM_HC_SOCKET=/tmp/fm-hc-lab-1000/fm-hclab-daemon-2809595-7988.sock FM_HOME=/tmp/fm-lab.WqKc0q FM_HC_BIN=~/.local/bin/herdr-core timeout 12 bin/fm-supervise-daemon.sh; echo daemon-exit=$?
+HC_SESSION=fm-hclab-daemon-2809595-7988
+HC_TERMINAL_ID=t1
+HC_TERMINAL_SOCKET=/tmp/fm-hc-lab-1000/fm-hclab-daemon-2809595-7988.sock
+Terminated
+daemon-exit=124
+⬢ [ubuntu-dev] 01M967F3S5V4D86XR6M21GHM6D  HEAD took 12s
+❯
+--- daemon log:
+[2026-12-06T09:53:18-0800] daemon starting (pid 2810336); target=fm-hclab-daemon-2809595-7988:t1; target_source=HC_TERMINAL_ID; backend=hc; backend_source=HC_TERMINAL_ID; afk=off; inject_skip='heartbeat'; stale_escalate=240s; batch=90s
+[2026-12-06T09:53:30-0800] daemon shutting down
+=== 2) adversarial: HC_TERMINAL_SOCKET points at a foreign core socket
+--- screen of fm-hclab-daemon-2809595-7988:t2 (sup-foreign):
+⬢ [ubuntu-dev] 01M967F3S5V4D86XR6M21GHM6D  HEAD
+❯ env | grep -E '^HC_(SESSION|TERMINAL_ID|TERMINAL_SOCKET)=' | sort; env -u NO_MISTAKES_GATE -u FM_GATE_REFUSE_BYPASS -u FM_ROOT_OVERRIDE -u FM_STATE_OVERRIDE -u FM_DATA_OVERRIDE -u FM_CONFIG_OVERRIDE -u FM_PROJECTS_OVERRIDE -u TMUX -u TMUX_PANE -u HERDR_ENV -u HERDR_PANE_ID -u TERM_PROGRAM HC_TERMINAL_SOCKET=/tmp/fm-hc-lab-1000/not-this-core.sock FM_HC_SOCKET=/tmp/fm-hc-lab-1000/fm-hclab-daemon-2809595-7988.sock FM_HOME=/tmp/fm-lab.WqKc0q FM_HC_BIN=~/.local/bin/herdr-core timeout 12 bin/fm-supervise-daemon.sh; echo daemon-exit=$?
+HC_SESSION=fm-hclab-daemon-2809595-7988
+HC_TERMINAL_ID=t2
+HC_TERMINAL_SOCKET=/tmp/fm-hc-lab-1000/fm-hclab-daemon-2809595-7988.sock
+warn: could not auto-discover supervisor pane (no FM_SUPERVISOR_TARGET, TMUX_PANE, HERDR_ENV/HERDR_PANE_ID, Rex block, hc terminal on its session's own core, or single live T3 thread in this home); falling back to 'firstmate:0' - verify this is firstmate's pane
+error: supervisor target 'firstmate:0' does not resolve to a hc pane; set FM_SUPERVISOR_TARGET
+daemon-exit=1
+⬢ [ubuntu-dev] 01M967F3S5V4D86XR6M21GHM6D  HEAD
+❯
+--- daemon log:
+[2026-12-06T09:53:35-0800] startup failed: target 'firstmate:0' not found (backend=hc)
+lab torn down

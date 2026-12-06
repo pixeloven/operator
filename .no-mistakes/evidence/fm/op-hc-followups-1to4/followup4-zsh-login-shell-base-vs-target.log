@@ -1,0 +1,23 @@
+=== base: /tmp/fm-base.tEUskm/bin/fm-hc-lab.sh
+session=fm-hclab-zshrepro-2744130-7538
+lab core session fm-hclab-zshrepro-2744130-7538 ready (server pid 2744220)
+provision exit=0
+$ fm-hc-lab.sh run fm-hclab-zshrepro-2744130-7538 run --bg --json --no-parent --outlive-parent --no-notify --cwd /tmp
+{"error":{"hint":"check the program name and cwd","kind":"spawn_failed","message":"cannot start \"/usr/bin/zsh\": No such file or directory (os error 2)"}}
+ls: cannot access '/tmp/fm-hc-lab-1000/fm-hclab-zshrepro-2744130-7538.rt': No such file or directory
+lab units: 1
+teardown exit=0
+ls: cannot access '/tmp/fm-hc-lab-1000/fm-hclab-zshrepro-2744130-7538.rt': No such file or directory
+lab units after: 0
+=== target: {run-worktree}/bin/fm-hc-lab.sh
+session=fm-hclab-zshrepro-2744453-19124
+lab core session fm-hclab-zshrepro-2744453-19124 ready (server pid 2744521)
+provision exit=0
+$ fm-hc-lab.sh run fm-hclab-zshrepro-2744453-19124 run --bg --json --no-parent --outlive-parent --no-notify --cwd /tmp
+{"address":"t1","agent":"zsh","cwd":"/tmp","state":"live","turn":0}
+{"address":"t1","state":"live","program":null}
+drwx------. 3 brian ubuntu 60 Dec  6 09:50 /tmp/fm-hc-lab-1000/fm-hclab-zshrepro-2744453-19124.rt
+lab units: 0
+teardown exit=0
+ls: cannot access '/tmp/fm-hc-lab-1000/fm-hclab-zshrepro-2744453-19124.rt': No such file or directory
+lab units after: 0

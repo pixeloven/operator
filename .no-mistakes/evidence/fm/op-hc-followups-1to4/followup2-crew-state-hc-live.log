@@ -1,0 +1,19 @@
+lab core session fm-hclab-crewst-2790695-83 ready (server pid 2790799)
+lab=fm-hclab-crewst-2790695-83 real core id=3979c75b1504b6eef370f8dd943e95a3
+crew terminal: fm-hclab-crewst-2790695-83:t1
+--- A) terminal alive (shell only), recorded core matches:
+state: unknown · source: none · backend target gone: fm-hclab-crewst-2790695-83:t1 (agent gone, pane shell remains)
+--- A2 same, with bash -x trace of fallback:
++ pane_readable fm-hclab-crewst-2790695-83:t1
+++ fm_backend_hc_endpoint_absence_recheck fm-hclab-crewst-2790695-83:t1 3979c75b1504b6eef370f8dd943e95a3
++++ fm_backend_hc_core_id fm-hclab-crewst-2790695-83
+++++ fm_backend_hc_cli fm-hclab-crewst-2790695-83 server status --json
++ AGENT_STATE=dead
+after killing terminal, hc get: {"state":"finished","error":null}
+--- B) terminal killed, record names this core (hc_core=3979c75b1504b6eef370f8dd943e95a3):
+state: unknown · source: none · backend target gone: fm-hclab-crewst-2790695-83:t1
+--- C) terminal killed, record names ANOTHER core:
+state: unknown · source: none · backend unreachable (hc endpoint state: other-core)
+--- D) terminal killed, record has no hc_core:
+state: unknown · source: none · backend unreachable (hc endpoint state: unreadable)
+lab torn down
