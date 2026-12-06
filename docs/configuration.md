@@ -858,11 +858,8 @@ The flag is a home-local preference and is not inherited by secondmate homes.
 
 ## Process-event publish once (config/procevent-publish-once)
 
-The optional local, gitignored `config/procevent-publish-once` presence flag opts this home into publishing a queued process-event result once.
-It is off by default: with the file absent, `bin/fm-procevent.sh reconcile` republishes every captured result without a handled acknowledgement on every call, as before.
-With it present, `reconcile` checks under the wake-queue lock for a `check` row with the same source, sequence, and payload and appends only when none is queued, so a duplicate never reopens the watcher-down recovery marker and a row that is gone is published again until the handled acknowledgement arrives.
-The flag is a home-local preference and is not inherited by secondmate homes.
-In this distribution the flag changes nothing: `reconcile` already keeps one pending row per captured result without it, as [Reconcile sources](#process-to-event-sources-stateprocevent) states.
+The optional local, gitignored `config/procevent-publish-once` presence flag is accepted but changes nothing in this distribution.
+`bin/fm-procevent.sh reconcile` always keeps one pending row per captured result without a handled acknowledgement and appends a replacement only after the prior row is acknowledged, as ADR-0012 and [Reconcile sources](#process-to-event-sources-stateprocevent) state.
 
 ## Status-then-work brief opening (config/brief-status-first)
 
