@@ -3991,6 +3991,8 @@ test_working_spaceship_modes_and_selection() {
   cp "$VISIBILITY" "$fixture/lib/fm-calm-visibility.ts"
   cp "$WORKING_SHIP" "$fixture/lib/fm-calm-working-ship.ts"
   cp "$WORKING_SHIP_SPRITE" "$fixture/lib/fm-calm-working-ship-sprite.ts"
+  cp "$ROOT/.pi/extensions/lib/po-theme-values.ts" "$fixture/lib/po-theme-values.ts"
+  cp "$ROOT/.pi/extensions/lib/po-theme-calm.ts" "$fixture/lib/po-theme-calm.ts"
   cp "$WORKING_SPACESHIP" "$fixture/lib/fm-calm-working-spaceship.ts"
   cp "$PI_OPERATIONAL_INPUT" "$fixture/lib/fm-operational-input.ts"
   ln -s "$PI_PACKAGE_DIR" "$fixture/node_modules/@earendil-works/pi-coding-agent"

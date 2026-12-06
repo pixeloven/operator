@@ -570,7 +570,7 @@ test_display_strings() {
     "$(lib "$home" 'echo "$(po_str sidebar.needs)|$(po_str alert.wedge_title)"')" "nautical strings are not upstream's literals"
   assert_equals $'web-ask\tstorefront\tneeds-captain' "$(groups_plan "$home")" "the nautical group state is not upstream's"
   out=$(wedge_argv "$home")
-  assert_equals "osascript|-e|on run argv|-e|display notification (item 1 of argv) with title (item 2 of argv) sound name \"Basso\"|-e|end run|escalations stuck 900s|firstmate: away-mode escalations WEDGED
+  assert_equals "osascript|-e|on run argv|-e|display notification (item 1 of argv) with title (item -1 of argv) sound name (item 2 of argv)|-e|end run|escalations stuck 900s|Basso|firstmate: away-mode escalations WEDGED
 herdr|notification|show|firstmate: away-mode escalations WEDGED|--body|escalations stuck 900s|--sound|request" "$out" "the nautical wedge notifiers' argv"
   assert_absent "$home/state/po-theme" "a nautical home wrote theme state"
   # shellcheck disable=SC2016  # the string calls run in lib's shell.
@@ -578,7 +578,7 @@ herdr|notification|show|firstmate: away-mode escalations WEDGED|--body|escalatio
     "$(lib "$op" 'echo "$(po_str sidebar.needs)|$(po_str alert.wedge_title)"')" "the operator strings are wrong"
   assert_equals $'web-ask\tstorefront\tneeds-operator' "$(groups_plan "$op")" "the operator group state is wrong"
   out=$(wedge_argv "$op")
-  assert_contains "$out" "|end run|escalations stuck 900s|operator: away-mode escalations WEDGED" "the macOS title did not travel as argv item 2"
+  assert_contains "$out" "|end run|escalations stuck 900s|Basso|operator: away-mode escalations WEDGED" "the macOS title did not travel as the last argv item"
   assert_contains "$out" "herdr|notification|show|operator: away-mode escalations WEDGED|--body" "the herdr notification title is not themed"
   assert_equals "needs-operator" "$(lib "$mate" 'po_str sidebar.needs')" "an inheriting secondmate's group state is wrong"
   # An S1-era cache has labels but no strings and no cache format line.

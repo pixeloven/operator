@@ -532,6 +532,8 @@ Resolutions:
 - `bin/fm-remote-entrypoint.sh` pins `DOCTOR_SHA256` to the merged `bin/fm-remote-doctor.sh`, which carries upstream's two changes and ADR-0032's trap lines.
 - `tests/fm-mail-check.test.sh` lists upstream #8714's `fm-env-lib.sh` fixture beside ADR-0032's `fm-trap-lib.sh` in all six fixture loops.
 - `tests/fm-calm-pi-extension.test.sh` (12 hunks) copies upstream #8769's spaceship module beside ADR-0020's theme-module fixture copies.
+  Upstream's new working-spaceship fixture merged without a conflict, and it also takes ADR-0020's two theme-module copies, because `fm-calm-working-ship.ts` imports the themed sprite.
+- Upstream #8884's fake agy delegate secret in `tests/fm-agy-primary.test.sh` trips the PixelOven secret scan, so `docs/pixeloven/gitleaksignore` accepts that one fingerprint.
 
 ADR-0035 retired, and the A4 allowlist drops `tests/fm-lint.test.sh`, which returned to upstream bytes.
 No other carried path returned to upstream bytes; the remaining sync carries have no upstream equivalent in this range and stay carried.
