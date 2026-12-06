@@ -499,7 +499,53 @@ Upstream `1d43f9cb` brought the `pendingBashComponents` field ADR-0030 carried, 
 ADR-0023, ADR-0025, ADR-0026, ADR-0028, ADR-0029, ADR-0031 through ADR-0033, and ADR-0035 through ADR-0038 have no upstream equivalent in this range and stay carried.
 Upstream changed no portable serial duration-hint row that ADR-0037 carries; it only added rows, so no carried row takes a new upstream value.
 
-## 11. Merge log
+## 11. Eighth synchronization - 2026-12-06
+
+The eighth synchronization merged upstream `3999bba9e2e50291dd2f600a634077a8987605d2` into PixelOven `0203083b5cf9`, 96 upstream commits past the previous pin `427056c4181c`.
+Upstream's own changes in that range touch 284 files with 27,676 insertions and 7,361 deletions.
+It is the first synchronization under the weekly-or-50-commits cadence the operator adopted on 2026-12-06, and its distance matches that day's trial merge.
+
+| | |
+|---|---|
+| **Conflicts** | **21 files, 59 hunks** |
+| **Theme-hook files among them** | **5** |
+| **Merge wall-clock** | **0.36 s** |
+| **Resolution and record time** | **@@TIME@@** |
+
+Resolutions:
+
+- `bin/fm-test-run.sh` and `.github/workflows/ci.yml` took upstream #8431, which packs 19 portable serial shards and four lint partitions and moves the duration hints into the committed timings file `tests/fm-test-ci-timings.tsv`.
+  ADR-0029's twelfth-shard hunk retired, its PixelOven-owned hint rows moved into the timings file with unchanged values, and ADR-0037's rows moved there as well.
+  Every row upstream refreshed took upstream's value first; seven inherited rows still differed by more than ADR-0037's 30,000 ms margin from the medians of seven green operator `main` runs, so they hold those medians, as ADR-0037 now records.
+  `bin/fm-test-run.sh --check-coverage` passes with 8 of 325 serial scripts unhinted and a largest modeled shard of 836,921 ms against the 900,000 ms target.
+- `bin/fm-lint.sh` and `tests/fm-lint.test.sh` took upstream #8431's `--partition <k>of<n>` parser, packing, and test; `bin/fm-lint.sh` now differs from upstream only by ADR-0032's trap lines.
+- `bin/fm-procevent.sh`, `tests/fm-procevent.test.sh`, and `docs/configuration.md` keep ADR-0012's unconditional one-pending-row publication.
+  Upstream #7762 offers the same publish-once behavior behind the opt-in `config/procevent-publish-once`; it changes nothing in this tree, `docs/configuration.md` says so, and upstream's flag-specific cases were left out of the test, whose ADR-0012 cases already cover concurrent publication.
+- `tests/fm-watch-triage.test.sh` took upstream #8431's split, and ADR-0012's process-event cases and invocation lines were re-applied in the new `tests/fm-watch-triage-busy.test.sh`, which takes over ADR-0012's register row.
+- `tests/fm-captain-hold-lifecycle.test.sh` took upstream #8431's split into `tests/captain-hold-helpers.sh` and `tests/fm-captain-hold-teardown.test.sh`; ADR-0013's archive fixtures follow the new helper import, and its six archive cases sit beside upstream's new answer-word cases.
+- `bin/fm-control-lib.sh` and the secondmate refusal in `bin/fm-spawn.sh` took upstream #8783, which replaces per-backend name lists with one capability table in `bin/fm-backend.sh`.
+  ADR-0031's hc answers moved into hc's row of that table (`state-verified`, `relaunch`, and `secondmate` set to yes), and its hc absence verdict in `bin/fm-control-lib.sh` stays.
+- The other two `bin/fm-spawn.sh` hunks union both sides: the metadata key list carries upstream's `closes` and `claude_session_id` beside ADR-0031's `hc_core`, and upstream #8228's Rex Claude session record runs before ADR-0033's app-space naming and ADR-0040's regroup.
+- `bin/backends/hc.sh` and `docs/hc-backend.md` combine upstream #8905's Windows Git Bash terminal program with ADR-0033's supervisor-parent linkage and space argument.
+- `bin/fm-remote-entrypoint.sh` pins `DOCTOR_SHA256` to the merged `bin/fm-remote-doctor.sh`, which carries upstream's two changes and ADR-0032's trap lines.
+- `tests/fm-mail-check.test.sh` lists upstream #8714's `fm-env-lib.sh` fixture beside ADR-0032's `fm-trap-lib.sh` in all six fixture loops.
+- `tests/fm-calm-pi-extension.test.sh` (12 hunks) copies upstream #8769's spaceship module beside ADR-0020's theme-module fixture copies.
+
+ADR-0035 retired, and the A4 allowlist drops `tests/fm-lint.test.sh`, which returned to upstream bytes.
+No other carried path returned to upstream bytes; the remaining sync carries have no upstream equivalent in this range and stay carried.
+
+### Theme-hook conflicts
+
+This is the first synchronization with conflicted theme-hook files; the sixth measured none.
+
+- `.claude/mods/firstmate-calm/hooks/register.ts`: upstream #8598 added a notice pass after the hooked note loop. The hooked line kept its glyph hook, and the pass's one new note line takes the same `glyph.ship` hook with a new registry row.
+- `.pi/extensions/fm-calm.ts`: upstream #8769 moved the home and configuration lookups up the function for its spaceship preference, and the registered theme-load line moved with them, unchanged.
+- `bin/fm-supervise-daemon.sh`: upstream #7832 rebuilt the macOS wedge banner to make its sound optional. The themed title is now argv item 2 and the sound item 3, so three registry rows replace the old two.
+- `tests/fm-pi-primary-live-e2e.test.sh` and `tests/fm-pi-primary-types.test.sh`: upstream's spaceship fixture copy beside ADR-0020's registered theme-module copies.
+
+`bin/po-theme.sh registry check-diff`, `anchors`, and `verify` pass on the merged tree, and the fork-contract assertions A1 to A11 pass.
+
+## 12. Merge log
 
 | Date | From | To | Commits | Conflicts | Merge wall | Notes |
 |------|------|----|---------|-----------|------------|-------|
@@ -511,3 +557,4 @@ Upstream changed no portable serial duration-hint row that ADR-0037 carries; it 
 | 2026-11-02 | `0e82f3eebd21` | `78c69df2b0b2` | 145 | **11 files** | 0.34 s | Fifth synchronization. Took upstream's `ubuntu-24.04` runner pin under ADR-0027, kept ADR-0013 ahead of upstream's archive reader, re-wove ADR-0026 around upstream's Rex and T3 Code kill step, and retired ADR-0025's e2e leg. |
 | 2026-11-09 | `78c69df2b0b2` | `913bb7a7b6e6` | 56 | **4 files** | 0.29 s | Sixth synchronization. Kept ADR-0023's repeatable waiver across upstream's expected-head and branch-update merge flags, kept ADR-0026's `disableAgentView` beside upstream's `FM_HOME` export, retired ADR-0021, added ADR-0029's test hints and twelfth serial shard, and measured zero theme-hook conflicts (R13). |
 | 2026-11-20 | `913bb7a7b6e6` | `427056c4181c` | 23 | **8 files** | 0.30 s | Seventh synchronization. Took upstream #8223's `--disallowedTools` exclusion support and retired ADR-0024, retired ADR-0030 when upstream brought its Pi Calm fake-host field, and kept ADR-0026's agent-view record and ADR-0032's trap-lib fixture entries. |
+| 2026-12-06 | `427056c4181c` | `3999bba9e2e5` | 96 | **21 files** | 0.36 s | Eighth synchronization, 59 hunks including the first five theme-hook conflicts. Took upstream #8431's 19 shards, four lint partitions, and timings file (retiring ADR-0035 and ADR-0029's shard hunk), moved ADR-0031's hc answers into upstream #8783's capability table, kept ADR-0012's publication beside upstream's opt-in flag, and refreshed seven ADR-0037 rows. |

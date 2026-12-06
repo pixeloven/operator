@@ -1,6 +1,6 @@
 # ADR-0029: The test runner may carry duration hints for PixelOven-owned tests and a twelfth serial shard
 
-- **Status:** Accepted
+- **Status:** Accepted (shard hunk retired, and hint rows moved to `tests/fm-test-ci-timings.tsv`, by the eighth synchronization)
 - **Date:** 2026-11-09
 - **Deciders:** The operator
 - **Source:** Sixth upstream synchronization; the merged tree tripped the runner's unmeasured-script and shard-packing bounds
@@ -37,6 +37,9 @@ This shard hunk retires itself: when an upstream synchronization brings an upstr
 
 Rows for inherited scripts, the guard, its bounds, and the packing logic are outside this exception.
 Upstream's `docs/fm-test-portable-shards.md` still describes eleven serial shards; it stays upstream bytes and this record owns the downstream count.
+
+The eighth synchronization retired the shard hunk: upstream #8431 brought 19 serial shards, and that merge took upstream's count and matrix.
+The same change moved the runner's hints into the committed timings file `tests/fm-test-ci-timings.tsv`, so this exception's rows now sit in that file's sorted position instead of in `portable_serial_weight_hints`, with the same values, and the file's header names them.
 
 ## Consequences
 
