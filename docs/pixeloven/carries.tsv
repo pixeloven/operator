@@ -190,3 +190,15 @@ path	.agents/skills/harness-adapters/references/harness/claude.md	ADR-0043	decis
 path	tests/fm-spawn-dispatch-profile.test.sh	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
 path	tests/fm-backend-orca.test.sh	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
 path	docs/documentation-audiences.json	ADR-0043	decision	-	Claude task workers deny unused claude.ai connectors
+path	bin/fm-afk-launch.sh	ADR-0044	sync	-	hc away mode and crew-state classification
+path	bin/fm-crew-state.sh	ADR-0044	sync	-	hc away mode and crew-state classification
+path	bin/fm-supervise-daemon.sh	ADR-0044	sync	-	hc away mode and crew-state classification
+path	bin/fm-supervisor-target-lib.sh	ADR-0044	sync	-	hc away mode and crew-state classification
+path	docs/configuration.md	ADR-0044	sync	-	hc away mode and crew-state classification
+path	docs/hc-backend.md	ADR-0044	sync	-	hc away mode and crew-state classification
+path	docs/verification/runtime-backends.md	ADR-0044	sync	-	hc away mode and crew-state classification
+path	tests/fm-afk-launch.test.sh	ADR-0044	sync	-	hc away mode and crew-state classification
+path	tests/fm-crew-state.test.sh	ADR-0044	sync	-	hc away mode and crew-state classification
+path	tests/fm-daemon.test.sh	ADR-0044	sync	-	hc away mode and crew-state classification
+path	bin/fm-hc-lab.sh	fix	sync	-	a lab gives hc a private XDG_RUNTIME_DIR, so inside a container that shares the host runtime dir its core is not started as a host systemd unit that cannot exec the container login shell
+path	tests/fm-hc-lab.test.sh	fix	sync	-	regression case for the lab private runtime dir in bin/fm-hc-lab.sh

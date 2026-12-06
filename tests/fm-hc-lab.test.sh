@@ -15,8 +15,17 @@ printf 'real state\n' > "$XDG_STATE_HOME/herdr-core/state"
 export REAL_FIND REAL_CAT
 REAL_FIND=$(command -v find)
 REAL_CAT=$(command -v cat)
+# The fake models the one hc branch a container exposes: with a systemd user
+# socket under XDG_RUNTIME_DIR, hc starts its core as a host systemd unit,
+# where a login shell only the container has cannot start. Every call logs the
+# runtime dir it saw.
 cat > "$TMP_ROOT/fakebin/hc" <<'SH'
 #!/usr/bin/env bash
+printf '%s\n' "${XDG_RUNTIME_DIR:-}" >> "$HC_FAKE_RUNTIME_LOG"
+if [ -e "${XDG_RUNTIME_DIR:-/nonexistent}/systemd/private" ]; then
+  printf '{"error":{"kind":"spawn_failed","message":"cannot start \\"/usr/bin/zsh\\""}}\n'
+  exit 1
+fi
 printf '{"pid":123}\n'
 SH
 cat > "$TMP_ROOT/fakebin/find" <<'SH'
@@ -41,6 +50,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP_ROOT/fakebin/ps"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP_ROOT/fakebin/sleep"
 chmod +x "$TMP_ROOT/fakebin/"*
 export FM_HC_BIN="$TMP_ROOT/fakebin/hc" PATH="$TMP_ROOT/fakebin:$PATH"
+export HC_FAKE_RUNTIME_LOG="$TMP_ROOT/runtime-dirs.log"
 
 refuse() {
   local diagnostic=$1
@@ -87,3 +97,26 @@ refuse 'could not record the fleet-state tripwire' env FAIL_READ=find bash "$LAB
 bash "$LAB" teardown fm-hclab-good
 [ ! -e "$FM_HC_LAB_DIR/fm-hclab-good" ] || fail 'successful teardown retained session'
 printf 'ok - private roots, exclusive sessions, and fail-closed tripwire\n'
+
+# A distrobox box shares the host's runtime dir, systemd socket included.
+mkdir -p "$XDG_RUNTIME_DIR/systemd"
+: > "$XDG_RUNTIME_DIR/systemd/private"
+[ -e "$XDG_RUNTIME_DIR/systemd/private" ] || fail 'the shared systemd socket fixture is missing'
+: > "$HC_FAKE_RUNTIME_LOG"
+bash "$LAB" provision fm-hclab-boxed \
+  || fail 'provision handed hc the shared runtime dir, so its core would start as a host unit'
+lab_runtime=$(head -1 "$HC_FAKE_RUNTIME_LOG")
+[ -n "$lab_runtime" ] && [ "$lab_runtime" != "$XDG_RUNTIME_DIR" ] \
+  || fail "provision ran hc with the ambient runtime dir ($lab_runtime)"
+# Every hc call is pinned to the same private dir.
+bash "$LAB" run fm-hclab-boxed ls >/dev/null || fail 'run failed in the boxed lab'
+[ "$(sort -u "$HC_FAKE_RUNTIME_LOG")" = "$lab_runtime" ] \
+  || fail "hc calls did not all carry the lab's runtime dir: $(sort -u "$HC_FAKE_RUNTIME_LOG" | tr '\n' ' ')"
+python3 - "$lab_runtime" <<'PY'
+import os, stat, sys
+assert stat.S_IMODE(os.stat(sys.argv[1]).st_mode) == 0o700, sys.argv[1]
+PY
+bash "$LAB" teardown fm-hclab-boxed
+[ ! -e "$lab_runtime" ] || fail 'teardown retained the private runtime dir'
+[ -e "$XDG_RUNTIME_DIR/systemd/private" ] || fail 'teardown touched the shared runtime dir'
+printf 'ok - a container lab gives hc a private runtime dir, so the core never starts as a host unit\n'

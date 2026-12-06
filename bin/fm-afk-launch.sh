@@ -58,7 +58,9 @@
 # native background mechanism (pi) has to manufacture a terminal, and doing that
 # by SPLITTING the captain's active pane visibly shrinks it - the regression this
 # script fixes. Instead this creates a non-visible tracked terminal (a herdr tab/
-# workspace with --no-focus, or a detached tmux session) that never touches the
+# workspace with --no-focus, a detached tmux session, a dedicated Rex session, or
+# an hc terminal without the herdr.space label the Herdr app projects, so the
+# app never shows it) that never touches the
 # captain's active tab, and NEVER uses shell `&` (which herdr/codex can reap).
 #
 # Correct supervisor targeting: the daemon finds the captain endpoint to inject
@@ -100,13 +102,15 @@
 #                              only on a home that runs the host; exit 2 with one
 #                              line naming a live away record on that home.
 #
-# Supported backends: herdr, tmux, and rex for `start`; t3code only through
+# Supported backends: herdr, tmux, rex, and hc for `start`; t3code only through
 # `start-native` (T3 hosts no terminal to create, so the daemon runs as the
 # captain's own tracked background job, which means a Codex captain on t3code
 # has no away mode). Others (zellij, orca, cmux, paseo, tern) have no verified
 # non-visible-launch primitive here yet and refuse loudly. On rex the daemon
 # runs in a dedicated Rex session of its own, so the captain's session gains no
-# tab and keeps its focus.
+# tab and keeps its focus. On hc it runs in its own parentless terminal on the
+# captain's core, labeled with this home and a daemon task label (closed by
+# that exact label) but no herdr.space, so the Herdr app keeps it hidden.
 #
 # Test seam: FM_AFK_LAUNCH_ENTRY overrides the command run in the created
 # terminal (default bin/fm-afk-start.sh), so a topology test can run a harmless
@@ -400,9 +404,17 @@ fm_afk_launch_entry_cmd() {
 # captain's process tree, so the daemon cannot detect the captain's harness
 # itself; the launcher names it here (bin/fm-supervise-daemon.sh
 # fm_daemon_primary_harness).
+# An hc daemon terminal is started by the core, not by this process, so it
+# inherits none of this process's environment: a deliberate FM_HC_BIN or
+# FM_HC_SOCKET pin (bin/backends/hc.sh) is passed on explicitly.
 fm_afk_launch_daemon_cmd() {  # <captain-target> <captain-backend>
-  printf 'exec env FM_HOME=%q FM_SUPERVISOR_TARGET=%q FM_SUPERVISOR_BACKEND=%q FM_DAEMON_PRIMARY_HARNESS=%q %q' \
-    "$FM_HOME" "$1" "$2" "$(fm_afk_launch_primary_harness)" "$(fm_afk_launch_entry_cmd)"
+  local pins=''
+  if [ "$2" = hc ]; then
+    [ -z "${FM_HC_BIN:-}" ] || pins="$pins $(printf 'FM_HC_BIN=%q' "$FM_HC_BIN")"
+    [ -z "${FM_HC_SOCKET:-}" ] || pins="$pins $(printf 'FM_HC_SOCKET=%q' "$FM_HC_SOCKET")"
+  fi
+  printf 'exec env FM_HOME=%q FM_SUPERVISOR_TARGET=%q FM_SUPERVISOR_BACKEND=%q FM_DAEMON_PRIMARY_HARNESS=%q%s %q' \
+    "$FM_HOME" "$1" "$2" "$(fm_afk_launch_primary_harness)" "$pins" "$(fm_afk_launch_entry_cmd)"
 }
 
 fm_afk_launch_record_write() {  # <backend> <target> <extra>
@@ -422,7 +434,9 @@ fm_afk_launch_flag_write() {
 # Read the recorded terminal into FM_AFK_REC_BACKEND/FM_AFK_REC_TARGET. The third
 # field (a herdr workspace id, kept for the record's own documentation) is not
 # needed to close by id, so it is discarded; a rex record's third field is the
-# dedicated session id, kept in FM_AFK_REC_EXTRA because closing kills it.
+# dedicated session id, kept in FM_AFK_REC_EXTRA because closing kills it; an hc
+# record's third field is the terminal's firstmate.task label, kept because the
+# close checks it before ending the terminal.
 # Returns 1 when no record exists.
 fm_afk_launch_record_read() {
   local extra record
@@ -440,6 +454,7 @@ fm_afk_launch_record_read() {
   case "$FM_AFK_REC_BACKEND" in
     herdr) [ -n "$extra" ] ;;
     rex) [ "${extra%%:*}" = session ] && [ "${FM_AFK_REC_TARGET%%:*}" = "${extra#session:}" ] ;;
+    hc) [ -n "$extra" ] && fm_backend_source hc && fm_backend_hc_parse_target "$FM_AFK_REC_TARGET" ;;
     tmux) : ;;
     none) [ "$FM_AFK_REC_TARGET" = - ] && [ "$extra" = native ] ;;
     *) return 2 ;;
@@ -456,7 +471,9 @@ fm_afk_launch_record_validate_if_present() {
 # Close a recorded terminal by EXACT id (never a broad sweep). The
 # recorded workspace id (herdr) needs no separate close: closing the pane takes
 # its single-tab dedicated workspace with it. A rex daemon owns a dedicated
-# session, which is killed by its exact recorded id.
+# session, which is killed by its exact recorded id. An hc daemon terminal is
+# ended and removed only while it still carries this home's label and its
+# recorded task label (fm_backend_hc_kill).
 fm_afk_launch_close_terminal() {  # <backend> <target> [extra]
   local backend=$1 target=$2 extra=${3:-}
   case "$backend" in
@@ -470,6 +487,11 @@ fm_afk_launch_close_terminal() {  # <backend> <target> [extra]
       local session=${target%%:*} pane=${target#*:}
       [ -n "$session" ] && [ -n "$pane" ] && [ "$pane" != "$target" ] || return 1
       fm_backend_herdr_cli "$session" pane close "$pane" >/dev/null 2>&1
+      ;;
+    hc)
+      fm_backend_source hc || return 1
+      [ -n "$extra" ] || return 1
+      fm_backend_hc_kill "$target" "" "$extra" 2>/dev/null
       ;;
     tmux)
       # target is the dedicated daemon session name - kill exactly it.
@@ -501,6 +523,10 @@ fm_afk_launch_terminal_absent() {  # <backend> <target>
       [ "$result" -ne 0 ] || return 1
       code=$(printf '%s' "$out" | jq -r '.error.code // empty' 2>/dev/null) || return 1
       [ "$code" = pane_not_found ]
+      ;;
+    hc)
+      fm_backend_source hc || return 1
+      [ "$(fm_backend_hc_endpoint_state "$target")" = absent ]
       ;;
     tmux)
       out=$(tmux has-session -t "$target" 2>&1)
@@ -539,6 +565,10 @@ fm_afk_launch_terminal_alive() {  # <backend> <target>
       pane=${target#*:}
       [ -n "$session" ] && [ -n "$pane" ] && [ "$pane" != "$target" ] || return 1
       fm_backend_herdr_cli "$session" pane get "$pane" >/dev/null 2>&1
+      ;;
+    hc)
+      fm_backend_source hc || return 1
+      [ "$(fm_backend_hc_endpoint_state "$target")" = ready ]
       ;;
     tmux)
       tmux has-session -t "$target" 2>/dev/null
@@ -745,6 +775,48 @@ fm_afk_launch_create_rex() {  # <captain-target> <captain-backend>
   fm_afk_launch_log "daemon launched in dedicated rex session $sid (block $target), supervising $captain_target"
 }
 
+# Launch the daemon in its own hc terminal on the captain's core: parentless,
+# so the app's Agents panel nests nothing under the captain, and without the
+# herdr.space label, so the Herdr app never projects it into the window. Its
+# firstmate.home and firstmate.task labels identify it to the exact close.
+fm_afk_launch_create_hc() {  # <captain-target> <captain-backend>
+  local captain_target=$1 captain_backend=$2 session label out address target cmd
+  fm_backend_source hc || return 1
+  session=${captain_target%%:*}
+  fm_backend_hc_parse_target "$captain_target" || {
+    fm_afk_launch_log "cannot derive the hc session from captain target '$captain_target'"
+    return 1
+  }
+  fm_backend_hc_version_check || { fm_afk_launch_log "herdr-core is not usable for the daemon terminal"; return 1; }
+  label=${FM_AFK_LAUNCH_LABEL:-"$FM_AFK_LAUNCH_WS_LABEL-$$-${RANDOM:-0}-$(date '+%s')"}
+  out=$(fm_backend_hc_cli "$session" run --bg --json --no-parent --outlive-parent --no-notify \
+    --cwd "$FM_HOME" --label "firstmate.task=$label" --label "firstmate.home=$(fm_backend_hometag)" 2>/dev/null) || {
+    fm_afk_launch_log "hc could not create the daemon terminal '$label' in session '$session'"
+    return 1
+  }
+  address=$(printf '%s' "$out" | jq -r '.address // empty' 2>/dev/null)
+  fm_backend_hc_address_valid "$address" || {
+    fm_afk_launch_log "hc create did not return an exact terminal address for '$label'"
+    return 1
+  }
+  target="$session:$address"
+  cmd=$(fm_afk_launch_daemon_cmd "$captain_target" "$captain_backend")
+  if ! fm_afk_launch_record_write hc "$target" "$label"; then
+    fm_afk_launch_log "failed to persist hc daemon terminal record; closing $target"
+    fm_afk_launch_close_terminal hc "$target" "$label"
+    return 1
+  fi
+  if ! fm_backend_hc_send_text_line "$target" "$cmd" "$label"; then
+    fm_afk_launch_log "failed to run the daemon in hc terminal $target; closing it"
+    FM_AFK_REC_BACKEND=hc
+    FM_AFK_REC_TARGET=$target
+    FM_AFK_REC_EXTRA=$label
+    fm_afk_launch_close_recorded || true
+    return 1
+  fi
+  fm_afk_launch_commit_terminal hc "$target" "$label" 1 || return 1
+  fm_afk_launch_log "daemon launched in hidden hc terminal $target, supervising $captain_target"
+}
 # Launch the daemon in a detached tmux session (never a split-window in the
 # captain's window). tmux pane ids are server-global, so the daemon reaches the
 # captain pane by its %id from this separate session.
@@ -831,8 +903,9 @@ fm_afk_launch_start() {
       herdr) fm_afk_launch_create_herdr "$captain_target" "$captain_backend"; result=$? ;;
       tmux)  fm_afk_launch_create_tmux "$captain_target" "$captain_backend"; result=$? ;;
       rex)   fm_afk_launch_create_rex "$captain_target" "$captain_backend"; result=$? ;;
+      hc)    fm_afk_launch_create_hc "$captain_target" "$captain_backend"; result=$? ;;
       *)
-        fm_afk_launch_log "no non-visible daemon-launch primitive for backend '$captain_backend' yet (supported: herdr, tmux, rex)"
+        fm_afk_launch_log "no non-visible daemon-launch primitive for backend '$captain_backend' yet (supported: herdr, tmux, rex, hc)"
         result=1
         ;;
     esac
