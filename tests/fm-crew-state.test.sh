@@ -363,6 +363,9 @@ reset_fakes() {
   FM_FAKE_BUSY=0
   FM_FAKE_BUSY_TEXT=
   FM_FAKE_TMUX_MISSING=0
+  FM_FAKE_HC_STATE=live
+  FM_FAKE_HC_FG=claude
+  FM_FAKE_HC_CORE=c-recorded
   FM_FAKE_TMUX_WINDOW_GONE=0
   FM_FAKE_TMUX_UNREADABLE=0
   FM_FAKE_HERDR_BUSY=0
@@ -400,7 +403,7 @@ reset_fakes() {
   FM_FAKE_STATUS_APPEND_MARKER=""
   FM_FAKE_STATUS_APPEND_LINE=""
   export FM_FAKE_AXI_STATUS FM_FAKE_AXI_STATUS_RUN FM_FAKE_RUNS_LIST FM_FAKE_BUSY FM_FAKE_BUSY_TEXT FM_FAKE_TMUX_MISSING FM_FAKE_TMUX_WINDOW_GONE FM_FAKE_TMUX_UNREADABLE
-  export FM_FAKE_HERDR_BUSY FM_FAKE_HERDR_MISSING FM_FAKE_HERDR_READ_FAIL FM_FAKE_HERDR_HUSK FM_FAKE_HERDR_AGENT_STATUS FM_FAKE_HERDR_PROCESS FM_FAKE_HERDR_SHELL_PID FM_FAKE_CI_LOGS
+  export FM_FAKE_HERDR_BUSY FM_FAKE_HERDR_MISSING FM_FAKE_HERDR_READ_FAIL FM_FAKE_HERDR_HUSK FM_FAKE_HERDR_AGENT_STATUS FM_FAKE_HERDR_PROCESS FM_FAKE_HERDR_SHELL_PID FM_FAKE_CI_LOGS FM_FAKE_HC_STATE FM_FAKE_HC_FG FM_FAKE_HC_CORE
   export FM_FAKE_DAEMON_DOWN FM_FAKE_DAEMON_TIMEOUT FM_FAKE_DAEMON_PROBE_LOG FM_FAKE_AXI_HOME
   export FM_FAKE_DAEMON_OUTPUT
   export FM_FAKE_AXI_HOME_ERROR FM_FAKE_AXI_STATUS_RUN_ERROR FM_FAKE_AXI_STATUS_ERROR
@@ -3083,6 +3086,115 @@ SH
   assert_contains "$out" "backend unreachable" "a failed herdr CLI must read as unreachable, not gone"
   assert_not_contains "$out" "backend target gone" "a failed herdr CLI is not positive death evidence"
   pass "a herdr CLI that fails to answer reads unknown/unreachable, never gone"
+}
+
+# hc: a fake herdr-core whose one terminal t1 and core identity are set per
+# case. Every capture (`read`) fails, so the no-run fallback always runs, and
+# `get` answers only for t1: FM_FAKE_HC_STATE live|finished, with an agent or
+# shell foreground from FM_FAKE_HC_FG. `server status` reports FM_FAKE_HC_CORE.
+make_fake_hc() {  # <case-dir>
+  cat > "$1/fakebin/fake-hc" <<'SH'
+#!/usr/bin/env bash
+set -u
+case "${1:-}" in
+  read) exit 1 ;;
+  server)
+    printf '{"pid":1,"core":{"id":"%s"}}\n' "${FM_FAKE_HC_CORE:-c-recorded}"
+    ;;
+  get)
+    [ "${3:-}" = t1 ] || { printf '{"error":{"kind":"not_found"}}\n'; exit 3; }
+    case "${FM_FAKE_HC_FG:-claude}" in
+      claude) fg='{"name":"claude","argv":["claude"],"pid":1}' ;;
+      *) fg='{"name":"zsh","argv":["/bin/zsh"],"pid":999999}' ;;
+    esac
+    printf '{"address":"t1","state":"%s","labels":{},"foreground":%s,"status":{"state":"working"}}\n' \
+      "${FM_FAKE_HC_STATE:-live}" "$fg"
+    ;;
+  *) exit 1 ;;
+esac
+SH
+  chmod +x "$1/fakebin/fake-hc"
+}
+
+hc_case() {  # <name> <hc-core-meta-line|-> -> echoes the case dir
+  local d; d=$(new_case "$1")
+  make_repo_on_branch "$d/wt" "fm/feat-$1"
+  make_fakebin "$d" >/dev/null
+  make_fake_hc "$d"
+  if [ "$2" = - ]; then
+    fm_write_meta "$d/state/feat-$1.meta" "window=lab:t1" "worktree=$d/wt" "kind=ship" \
+      "backend=hc" "harness=claude" "hc_session=lab" "hc_terminal=t1"
+  else
+    fm_write_meta "$d/state/feat-$1.meta" "window=lab:t1" "worktree=$d/wt" "kind=ship" \
+      "backend=hc" "harness=claude" "hc_session=lab" "hc_terminal=t1" "$2"
+  fi
+  printf '%s\n' "$d"
+}
+
+run_hc_crew_state() {  # <case-dir> <id>
+  FM_HC_BIN="$1/fakebin/fake-hc" FM_HC_SOCKET='' run_crew_state "$1" "$2"
+}
+
+# hc joins the recovery-grade classifier: a terminal its recorded core reports
+# finished is positive evidence the endpoint is gone, exactly like a herdr
+# pane_not_found.
+test_no_run_hc_finished_on_recorded_core_reads_gone() {
+  command -v jq >/dev/null 2>&1 || { pass "hc gone fallback skipped without jq"; return; }
+  reset_fakes
+  local d; d=$(hc_case hc-gone "hc_core=c-recorded")
+  FM_FAKE_HC_STATE=finished FM_FAKE_HC_CORE=c-recorded
+  export FM_FAKE_HC_STATE FM_FAKE_HC_CORE
+  local out; out=$(run_hc_crew_state "$d" feat-hc-gone)
+  assert_contains "$out" "state: unknown" "a finished hc terminal stays unknown"
+  assert_contains "$out" "backend target gone: lab:t1" "a finished terminal on the recorded core is gone"
+  assert_not_contains "$out" "backend unreachable" "a recorded-core answer is not unreachable"
+  pass "hc: a terminal the recorded core reports finished reads gone"
+}
+
+# hc addresses count per core: a session that now reaches a different core can
+# report a finished (or live) terminal at the recorded address that is not the
+# task's. That answer is unreachable, never death - and a record from before
+# hc_core existed has nothing to compare, so it is unreachable too.
+test_no_run_hc_other_core_reads_unreachable_not_gone() {
+  command -v jq >/dev/null 2>&1 || { pass "hc other-core fallback skipped without jq"; return; }
+  reset_fakes
+  local d out
+  FM_FAKE_HC_STATE=finished FM_FAKE_HC_CORE=c-other
+  export FM_FAKE_HC_STATE FM_FAKE_HC_CORE
+  d=$(hc_case hc-other "hc_core=c-recorded")
+  out=$(run_hc_crew_state "$d" feat-hc-other)
+  assert_contains "$out" "backend unreachable (hc endpoint state: other-core)" \
+    "a finished reading from another core must read unreachable"
+  assert_not_contains "$out" "backend target gone" "another core's answer is not death evidence"
+  # The same fake with the recorded core does read gone, so the divergence is
+  # the core identity alone.
+  FM_FAKE_HC_CORE=c-recorded
+  out=$(run_hc_crew_state "$d" feat-hc-other)
+  assert_contains "$out" "backend target gone" "the control: the recorded core's answer is gone"
+  FM_FAKE_HC_CORE=c-recorded
+  d=$(hc_case hc-nocore -)
+  out=$(run_hc_crew_state "$d" feat-hc-nocore)
+  assert_contains "$out" "backend unreachable" "a record without hc_core cannot prove gone"
+  assert_not_contains "$out" "backend target gone" "a record without hc_core is not death evidence"
+  pass "hc: another core's reading, or a record without hc_core, reads unreachable, never gone"
+}
+
+# An hc agent the recorded core reports alive stays live even though the
+# screen read failed: the normal flow classifies it instead of discarding it.
+test_no_run_hc_alive_with_failed_read_stays_live() {
+  command -v jq >/dev/null 2>&1 || { pass "hc alive/read-fail test skipped without jq"; return; }
+  reset_fakes
+  local d; d=$(hc_case hc-alive "hc_core=c-recorded")
+  FM_FAKE_HC_STATE=live FM_FAKE_HC_FG=claude FM_FAKE_HC_CORE=c-recorded
+  export FM_FAKE_HC_STATE FM_FAKE_HC_FG FM_FAKE_HC_CORE
+  local out; out=$(run_hc_crew_state "$d" feat-hc-alive)
+  assert_not_contains "$out" "backend unreachable" "an alive recorded-core answer is never unreachable"
+  assert_not_contains "$out" "backend target gone" "an alive recorded-core answer is never death"
+  # A shell-only terminal on the recorded core is the dead reading.
+  FM_FAKE_HC_FG=shell
+  out=$(run_hc_crew_state "$d" feat-hc-alive)
+  assert_contains "$out" "agent gone, pane shell remains" "a shell-only hc terminal reads dead"
+  pass "hc: an alive agent whose screen read failed stays live; a shell-only terminal reads dead"
 }
 
 # Decision follow-up (2026-09-05 review): an `alive` endpoint answer is
@@ -7086,6 +7198,9 @@ test_no_run_grok_uses_isolated_fallback
 test_no_run_herdr_unknown_uses_backend_capture
 test_no_run_herdr_cli_failure_reads_unreachable_not_gone
 test_no_run_herdr_alive_with_failed_read_stays_live
+test_no_run_hc_finished_on_recorded_core_reads_gone
+test_no_run_hc_other_core_reads_unreachable_not_gone
+test_no_run_hc_alive_with_failed_read_stays_live
 test_no_run_herdr_husk_dead_still_reads_gone
 test_no_run_herdr_idle_agent_status_outranked_by_record
 test_no_run_herdr_idle_agent_status_and_idle_record_stays_idle

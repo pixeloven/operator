@@ -930,7 +930,8 @@ test_backend_validate_refuses_unknown() {
 
 # The capability table must give every built-in backend exactly the answer the
 # per-name lists it replaced gave. Each expected set below is one of those
-# lists, copied from the call site that used to hold it.
+# lists, copied from the call site that used to hold it, except that hc is a
+# supervisor backend since ADR-0044.
 test_backend_capability_table_matches_prior_name_lists() {
   local backend cap yes_list want got rc keys tools
   local flag_caps="visible-capture push state-verified exit relaunch secondmate remote-secondmate supervisor"
@@ -944,7 +945,7 @@ test_backend_capability_table_matches_prior_name_lists() {
         relaunch) yes_list="tmux herdr rex hc" ;;
         secondmate) yes_list="tmux herdr zellij rex t3code hc" ;;
         remote-secondmate) yes_list="herdr rex" ;;
-        supervisor) yes_list="tmux herdr rex t3code" ;;
+        supervisor) yes_list="tmux herdr rex t3code hc" ;;
       esac
       want=no
       fm_backend_list_contains "$yes_list" "$backend" && want=yes
