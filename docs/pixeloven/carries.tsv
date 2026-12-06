@@ -51,7 +51,7 @@ path	tests/fm-backend-herdr-presentation-e2e.test.sh	ADR-0012	decision	-	notific
 path	tests/fm-pi-watch-extension.test.sh	ADR-0012	decision	-	notification reconciliation
 path	tests/fm-procevent.test.sh	ADR-0012	decision	-	notification reconciliation
 path	tests/fm-wake-queue.test.sh	ADR-0012	decision	-	notification reconciliation
-path	tests/fm-watch-triage.test.sh	ADR-0012	decision	-	notification reconciliation
+path	tests/fm-watch-triage-busy.test.sh	ADR-0012	decision	-	notification reconciliation
 path	bin/fm-captain-hold.sh	ADR-0013	decision	-	archived captain-hold completion
 path	docs/captain-hold-lifecycle.md	ADR-0013	decision	-	archived captain-hold completion
 path	tests/fm-captain-hold-lifecycle.test.sh	ADR-0013	decision	-	archived captain-hold completion
@@ -93,8 +93,7 @@ path	tests/fm-wake-queue.test.sh	ADR-0026	sync	-	secondmate restart fixes and di
 path	bin/fm-wake-drain.sh	ADR-0028	sync	-	wake drain signal traps
 path	bin/fm-wake-lib.sh	ADR-0028	sync	-	wake drain signal traps
 path	tests/fm-wake-queue.test.sh	ADR-0028	sync	-	wake drain signal traps
-path	bin/fm-test-run.sh	ADR-0029	decision	-	duration hints for PixelOven-owned tests
-path	.github/workflows/ci.yml	ADR-0029	sync	-	twelfth portable serial shard
+path	tests/fm-test-ci-timings.tsv	ADR-0029	decision	-	duration hints for PixelOven-owned tests
 path	.github/workflows/ci.yml	ADR-0031	sync	-	hc secondmates and recovery-grade exit and relaunch
 path	bin/fm-backend.sh	ADR-0031	sync	-	hc secondmates and recovery-grade exit and relaunch
 path	bin/fm-control-lib.sh	ADR-0031	sync	-	hc secondmates and recovery-grade exit and relaunch
@@ -170,12 +169,9 @@ path	docs/hc-backend.md	ADR-0033	sync	-	hc parent linkage, durable leases, and t
 path	docs/verification/runtime-backends.md	ADR-0033	sync	-	hc parent linkage, durable leases, and themed app spaces
 path	tests/fm-backend-hc.test.sh	ADR-0033	sync	-	hc parent linkage, durable leases, and themed app spaces
 path	tests/fm-backend-hc-appdetect-smoke.test.sh	ADR-0033	sync	-	hc parent linkage, durable leases, and themed app spaces
-path	.github/workflows/ci.yml	ADR-0035	sync	-	third CI lint partition
-path	bin/fm-lint.sh	ADR-0035	sync	-	third CI lint partition
-path	tests/fm-lint.test.sh	ADR-0035	sync	-	third CI lint partition
 path	tests/fm-test-fixture-cleanup.test.sh	ADR-0036	sync	-	signal-before-EXIT trap order in the test harness
 path	tests/lib.sh	ADR-0036	sync	-	signal-before-EXIT trap order in the test harness
-path	bin/fm-test-run.sh	ADR-0037	sync	-	operator-CI duration hints for inherited serial scripts
+path	tests/fm-test-ci-timings.tsv	ADR-0037	sync	-	operator-CI duration hints for inherited serial scripts
 path	bin/fm-spawn.sh	ADR-0038	decision	-	secondmate lane carries its launcher's GitHub credential helper
 path	docs/configuration.md	ADR-0038	decision	-	secondmate lane carries its launcher's GitHub credential helper
 path	bin/fm-backend.sh	ADR-0039	sync	-	secondmate endpoint occupant check
