@@ -44,9 +44,8 @@ lib	-	bin/fm-herdr-groups.sh	upstream	. "$SCRIPT_DIR/po-theme-lib.sh" || return 
 str.sidebar.needs	T	bin/fm-herdr-groups.sh	upstream	STATE_LABEL=$(po_str sidebar.needs); STATE_RANK=1 ;;	STATE_LABEL=needs-captain; STATE_RANK=1 ;;
 lib	-	bin/fm-supervise-daemon.sh	upstream	# shellcheck source=bin/po-theme-lib.sh	
 lib	-	bin/fm-supervise-daemon.sh	upstream	. "$FM_DAEMON_DIR/po-theme-lib.sh"	
-str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	local script='display notification (item 1 of argv) with title (item 2 of argv)'	local script='display notification (item 1 of argv) with title "firstmate: away-mode escalations WEDGED"'
-str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	local -a args=("$summary" "$(po_str alert.wedge_title)")	local -a args=("$summary")
-str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	script="$script sound name (item 3 of argv)"	script="$script sound name (item 2 of argv)"
+str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	local script='display notification (item 1 of argv) with title (item -1 of argv)'	local script='display notification (item 1 of argv) with title "firstmate: away-mode escalations WEDGED"'
+str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	-e 'end run' "${args[@]}" "$(po_str alert.wedge_title)" >/dev/null 2>&1 && return 0	-e 'end run' "${args[@]}" >/dev/null 2>&1 && return 0
 str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	wedge_alarm_run_bounded herdr herdr notification show "$(po_str alert.wedge_title)" \	wedge_alarm_run_bounded herdr herdr notification show "firstmate: away-mode escalations WEDGED" \
 persona	T	bin/fm-session-start.sh	upstream	FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" headline 2>/dev/null || true	
 heal	-	bin/fm-session-start.sh	upstream	[ "$READ_ONLY" -eq 1 ] || FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" heal 2>/dev/null || true	

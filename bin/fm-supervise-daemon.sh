@@ -1159,10 +1159,10 @@ wedge_alarm_os_notifier_override() {  # <channel> <summary>
 # notification. Best-effort: logs and returns 1 on failure.
 wedge_alarm_via_osascript() {  # <summary>
   local summary=$1 rc sound=${WEDGE_ALARM_SOUND:-Basso}
-  local script='display notification (item 1 of argv) with title (item 2 of argv)'
-  local -a args=("$summary" "$(po_str alert.wedge_title)")
+  local script='display notification (item 1 of argv) with title (item -1 of argv)'
+  local -a args=("$summary")
   if [ "$sound" != off ]; then
-    script="$script sound name (item 3 of argv)"
+    script="$script sound name (item 2 of argv)"
     args+=("$sound")
   fi
   wedge_alarm_os_notifier_override osascript "$summary"
@@ -1175,7 +1175,7 @@ wedge_alarm_via_osascript() {  # <summary>
     log "wedge alarm: osascript not found; cannot post a macOS notification"; return 1; }
   wedge_alarm_run_bounded osascript osascript -e 'on run argv' \
     -e "$script" \
-    -e 'end run' "${args[@]}" >/dev/null 2>&1 && return 0
+    -e 'end run' "${args[@]}" "$(po_str alert.wedge_title)" >/dev/null 2>&1 && return 0
   log "wedge alarm: osascript notification failed"
   return 1
 }

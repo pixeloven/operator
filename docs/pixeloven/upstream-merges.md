@@ -510,7 +510,7 @@ It is the first synchronization under the weekly-or-50-commits cadence the opera
 | **Conflicts** | **21 files, 59 hunks** |
 | **Theme-hook files among them** | **5** |
 | **Merge wall-clock** | **0.36 s** |
-| **Resolution and record time** | **@@TIME@@** |
+| **Resolution and record time** | **About 10 minutes to resolve and commit the merge, about 45 minutes in all with the records and local test runs** |
 
 Resolutions:
 
@@ -525,6 +525,7 @@ Resolutions:
 - `tests/fm-captain-hold-lifecycle.test.sh` took upstream #8431's split into `tests/captain-hold-helpers.sh` and `tests/fm-captain-hold-teardown.test.sh`; ADR-0013's archive fixtures follow the new helper import, and its six archive cases sit beside upstream's new answer-word cases.
 - `bin/fm-control-lib.sh` and the secondmate refusal in `bin/fm-spawn.sh` took upstream #8783, which replaces per-backend name lists with one capability table in `bin/fm-backend.sh`.
   ADR-0031's hc answers moved into hc's row of that table (`state-verified`, `relaunch`, and `secondmate` set to yes), and its hc absence verdict in `bin/fm-control-lib.sh` stays.
+  Upstream's `tests/fm-backend.test.sh` checks that table against the name lists it replaced, so it carries hc in those three expected lists under a new ADR-0031 register row.
 - The other two `bin/fm-spawn.sh` hunks union both sides: the metadata key list carries upstream's `closes` and `claude_session_id` beside ADR-0031's `hc_core`, and upstream #8228's Rex Claude session record runs before ADR-0033's app-space naming and ADR-0040's regroup.
 - `bin/backends/hc.sh` and `docs/hc-backend.md` combine upstream #8905's Windows Git Bash terminal program with ADR-0033's supervisor-parent linkage and space argument.
 - `bin/fm-remote-entrypoint.sh` pins `DOCTOR_SHA256` to the merged `bin/fm-remote-doctor.sh`, which carries upstream's two changes and ADR-0032's trap lines.
@@ -540,7 +541,7 @@ This is the first synchronization with conflicted theme-hook files; the sixth me
 
 - `.claude/mods/firstmate-calm/hooks/register.ts`: upstream #8598 added a notice pass after the hooked note loop. The hooked line kept its glyph hook, and the pass's one new note line takes the same `glyph.ship` hook with a new registry row.
 - `.pi/extensions/fm-calm.ts`: upstream #8769 moved the home and configuration lookups up the function for its spaceship preference, and the registered theme-load line moved with them, unchanged.
-- `bin/fm-supervise-daemon.sh`: upstream #7832 rebuilt the macOS wedge banner to make its sound optional. The themed title is now argv item 2 and the sound item 3, so three registry rows replace the old two.
+- `bin/fm-supervise-daemon.sh`: upstream #7832 rebuilt the macOS wedge banner to make its sound optional, with the sound as argv item 2. The themed title now goes as the last argv item, read as `item -1`, so upstream's sound clause and its `tests/fm-daemon.test.sh` assertion stay unchanged, and two registry rows cover the two hooked lines.
 - `tests/fm-pi-primary-live-e2e.test.sh` and `tests/fm-pi-primary-types.test.sh`: upstream's spaceship fixture copy beside ADR-0020's registered theme-module copies.
 
 `bin/po-theme.sh registry check-diff`, `anchors`, and `verify` pass on the merged tree, and the fork-contract assertions A1 to A11 pass.

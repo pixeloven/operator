@@ -108,6 +108,7 @@ path	docs/configuration.md	ADR-0031	sync	-	hc secondmates and recovery-grade exi
 path	docs/hc-backend.md	ADR-0031	sync	-	hc secondmates and recovery-grade exit and relaunch
 path	docs/verification/runtime-backends.md	ADR-0031	sync	-	hc secondmates and recovery-grade exit and relaunch
 path	tests/fm-backend-hc.test.sh	ADR-0031	sync	-	hc secondmates and recovery-grade exit and relaunch
+path	tests/fm-backend.test.sh	ADR-0031	sync	-	hc secondmates and recovery-grade exit and relaunch
 path	bin/fm-backlog-handoff.sh	ADR-0032	sync	-	Bash 5.2-safe signal traps
 path	bin/fm-claude-stop-autoarm.sh	ADR-0032	sync	-	Bash 5.2-safe signal traps
 path	bin/fm-codex-stop-park.sh	ADR-0032	sync	-	Bash 5.2-safe signal traps

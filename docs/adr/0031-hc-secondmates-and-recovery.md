@@ -24,6 +24,7 @@ ADR-0001 remains the default, and the following inherited files may carry these 
 - `bin/fm-install-hc.sh` and the herdr-core pin assertion in `.github/workflows/ci.yml`: pinning herdr-core 0.1.20, the release the core identity and `ls --all` were measured on
 - `docs/architecture.md`, `docs/hc-backend.md`, `docs/agent-control.md`, `docs/configuration.md`, and `docs/verification/runtime-backends.md`: the sentences and verification record describing these behaviors
 - `tests/fm-backend-hc.test.sh`: the regression cases for these behaviors
+- `tests/fm-backend.test.sh`: hc in the expected `state-verified`, `relaunch`, and `secondmate` lists of the capability-table case (eighth synchronization)
 
 Moving an existing task from another backend onto hc, and every other backend's behavior, are outside this exception.
 
