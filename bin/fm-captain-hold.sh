@@ -751,15 +751,36 @@ unindent_archive_body() {  # <archive-body>
 
 MATCHED_DECISION=''
 MATCHED_REMAINDER=''
-match_decision_digest_prefix() {  # <digest> <decision-and-prior-body>
-  local expected=$1 rest=$2 candidate='' part
+decision_candidate_matches() {  # <digest> <candidate> <selected-allowed>
+  local expected=$1 candidate=$2 last
+  [ -n "$candidate" ] || return 1
+  if [ "$(sha256_text "$candidate")" = "$expected" ]; then
+    MATCHED_DECISION=$candidate
+    return 0
+  fi
+  [ "$3" = selected ] || return 1
+  case "$candidate" in
+    *$'\n'*) ;;
+    *) return 1 ;;
+  esac
+  last=${candidate##*$'\n'}
+  case "$last" in
+    'Selected answer: '?*) ;;
+    *) return 1 ;;
+  esac
+  candidate=${candidate%$'\n'*}
+  [ -n "$candidate" ] && [ "$(sha256_text "$candidate")" = "$expected" ] || return 1
+  MATCHED_DECISION=$candidate
+}
+
+match_decision_digest_prefix() {  # <digest> <decision-and-prior-body> [selected]
+  local expected=$1 rest=$2 allow=${3:-} candidate='' part
   while :; do
     case "$rest" in
       *$'\n\n'*)
         part=${rest%%$'\n\n'*}
         candidate="${candidate}${candidate:+$'\n\n'}${part}"
-        if [ -n "$candidate" ] && [ "$(sha256_text "$candidate")" = "$expected" ]; then
-          MATCHED_DECISION=$candidate
+        if decision_candidate_matches "$expected" "$candidate" "$allow"; then
           MATCHED_REMAINDER=${rest#*$'\n\n'}
           return 0
         fi
@@ -767,8 +788,7 @@ match_decision_digest_prefix() {  # <digest> <decision-and-prior-body>
         ;;
       *)
         candidate="${candidate}${candidate:+$'\n\n'}${rest}"
-        if [ -n "$candidate" ] && [ "$(sha256_text "$candidate")" = "$expected" ]; then
-          MATCHED_DECISION=$candidate
+        if decision_candidate_matches "$expected" "$candidate" "$allow"; then
           MATCHED_REMAINDER=''
           return 0
         fi
@@ -813,7 +833,7 @@ legacy_decision_digest_matches() {  # <digest> <routes> <decision-and-routed-wor
 }
 
 verify_archived_answered() {  # <task-id> <archive-record>
-  local id=$1 record=$2 header archived_body body rest digest mode owner routes signature label seen=''
+  local id=$1 record=$2 header archived_body body rest digest mode owner routes signature label selected seen=''
   header=${record%%$'\n'*}
   if [ "$record" = "$header" ]; then
     archived_body=''
@@ -860,7 +880,9 @@ verify_archived_answered() {  # <task-id> <archive-record>
           ;;
         *) fail "captain-held task $id has a malformed archived resolution record" ;;
       esac
-      match_decision_digest_prefix "$digest" "$rest" \
+      selected=''
+      [ "$mode" = reconciled ] || selected=selected
+      match_decision_digest_prefix "$digest" "$rest" "$selected" \
         || fail "captain-held task $id has an unverified archived captain-answer digest"
       signature=$(sha256_text "current:$digest:$mode:$MATCHED_DECISION")
       list_has_key "$seen" "$signature" \

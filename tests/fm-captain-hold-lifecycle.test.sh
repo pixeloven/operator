@@ -894,6 +894,44 @@ test_archived_answers_keep_origin_and_reconciled_semantics() {
   pass "archived answers keep recorded-origin checks and accept reconciled resolution records"
 }
 
+# Upstream's opt-in hold-answer-words flag appends a `Selected answer:` line
+# after the decision text; the archived digest still covers only the decision.
+test_archived_answer_with_selected_answer_line() {
+  local home id decision digest body
+  home=$(make_home archived-selected-answer)
+  touch "$home/config/hold-answer-words"
+  id=sample-selected-answer-review
+  tasks_in "$home" add "$id" "Review archived selected answers" --kind scout --repo sample --start >/dev/null \
+    || fail "could not create the selected-answer review"
+  write_origin_meta "$home" "$id"
+  printf 'done: report complete\n' > "$home/state/$id.status"
+  run_captain "$home" hold sample-selected-call --title "Selected call" \
+    --reason "captain selected choice pending" --repo sample >/dev/null \
+    || fail "could not hold the selected-answer call"
+  printf 'Ship the smaller change first.\n' > "$home/selected.txt"
+  run_captain "$home" answer sample-selected-call --decision-file "$home/selected.txt" >/dev/null \
+    || fail "could not answer the selected-answer call"
+  tasks_in "$home" prune --state "done" --keep 0 >/dev/null \
+    || fail "could not reproduce tasks-axi retention"
+  assert_grep "Selected answer: Ship the smaller change first." "$home/data/done-archive.md" \
+    "the archived record did not carry the selected answer line"
+  run_captain "$home" complete "$id" sample-selected-call > "$home/selected.out" 2> "$home/selected.err" \
+    || fail "completion refused an archived answer carrying a selected answer line: $(cat "$home/selected.err")"
+
+  decision='Ship the smaller change first.'
+  digest=$(fixture_digest "$decision")
+  body=$(printf 'Resolution recorded by fm-captain-hold.\nDecision digest: %s\nResolution mode: answered\n\nCaptain decision:\nShip the larger change first.\nSelected answer: Ship the larger change first.' \
+    "$digest")
+  assert_archived_resolution_refused selected-tampered "$body" \
+    "completion accepted a changed archived decision carrying a selected answer line"
+
+  body=$(printf 'Resolution recorded by fm-captain-hold.\nDecision digest: %s\nResolution mode: reconciled\n\nReconciliation evidence:\n%s\nSelected answer: %s' \
+    "$digest" "$decision" "$decision")
+  assert_archived_resolution_refused selected-reconciled "$body" \
+    "completion accepted a selected answer line on reconciliation evidence"
+  pass "archived answers accept upstream's selected answer line and still verify the decision digest"
+}
+
 test_archive_fallback_refuses_unproven_rows() {
   local home id entry decision digest body
 
@@ -3264,6 +3302,7 @@ test_archive_batches_and_dependency_metadata_remain_verifiable
 test_archive_membership_and_identity_ambiguity_refuse
 test_archive_fallback_refuses_unproven_rows
 test_archived_answers_keep_origin_and_reconciled_semantics
+test_archived_answer_with_selected_answer_line
 test_option_answers_keep_their_displayed_words
 test_release_frees_held_work
 test_release_is_attended_only
