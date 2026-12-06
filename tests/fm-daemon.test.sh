@@ -3539,25 +3539,48 @@ test_discover_supervisor_target_herdr() {
 
 # --- hc supervisor discovery (fm-herdr-core-s3-app) --------------------------
 # A firstmate inside an hc terminal - including a Herdr.app terminal, which
-# carries the same core markers - must resolve its own terminal as the
-# supervisor target and hc as the backend, so the away daemon's supported-
-# backend check refuses loudly instead of silently steering firstmate:0 tmux.
+# carries the same core markers - resolves its own terminal as the supervisor
+# target and hc as the backend, but only while HC_TERMINAL_SOCKET is the socket
+# of the core its HC_SESSION reaches: hc addresses count per core, so a marker
+# pair from another core names an unrelated terminal. FM_HC_SOCKET pins that
+# socket here, exactly as the adapter resolves it.
 test_discover_supervisor_hc() {
-  local out
+  local out sock other
+  sock="$TMP_ROOT/hc-core.sock" other="$TMP_ROOT/hc-other-core.sock"
+  : > "$sock"; : > "$other"
   out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' \
-    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET=/tmp/fm-test.sock HC_SESSION='' \
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" FM_HC_SOCKET="$sock" HC_SESSION='' \
     FM_BACKEND_CONFIG_DIR="$TMP_ROOT/no-t3" discover_supervisor_target)
   [ "$out" = "default:t9" ] || fail "hc target should default HC_SESSION to 'default': $out"
 
   out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' \
-    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET=/tmp/fm-test.sock HC_SESSION=iso1 \
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" FM_HC_SOCKET="$sock" HC_SESSION=iso1 \
     FM_BACKEND_CONFIG_DIR="$TMP_ROOT/no-t3" discover_supervisor_target)
   [ "$out" = "iso1:t9" ] || fail "hc target should use an explicit HC_SESSION: $out"
 
+  # Without the pin the socket resolves from hc's own runtime layout.
+  mkdir -p "$TMP_ROOT/hc-rt/herdr-core"
+  : > "$TMP_ROOT/hc-rt/herdr-core/iso2.sock"
+  out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' FM_HC_SOCKET='' \
+    XDG_RUNTIME_DIR="$TMP_ROOT/hc-rt" HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$TMP_ROOT/hc-rt/herdr-core/iso2.sock" \
+    HC_SESSION=iso2 FM_BACKEND_CONFIG_DIR="$TMP_ROOT/no-t3" discover_supervisor_target)
+  [ "$out" = "iso2:t9" ] || fail "hc target should resolve through the session's own runtime socket: $out"
+
+  # A marker pair whose socket is another core's names no target, while the
+  # backend still reads hc, so the daemon's startup check refuses the fallback
+  # rather than steering the tmux one or another core's terminal.
+  if out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' \
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$other" FM_HC_SOCKET="$sock" HC_SESSION='' \
+    FM_BACKEND_CONFIG_DIR="$TMP_ROOT/no-t3" discover_supervisor_target); then
+    fail "an hc marker pair from another core must not resolve a supervisor target: $out"
+  fi
+  [ "$out" != "default:t9" ] || fail "another core's terminal address must never be the target"
   out=$(FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV='' HERDR_PANE_ID='' \
-    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET=/tmp/fm-test.sock \
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$other" FM_HC_SOCKET="$sock" \
     FM_BACKEND_CONFIG_DIR="$TMP_ROOT/no-t3" discover_supervisor_backend)
-  [ "$out" = hc ] || fail "hc markers should resolve the hc backend: $out"
+  [ "$out" = hc ] || fail "hc markers should resolve the hc backend even off-core: $out"
+  (FM_SUPERVISOR_TARGET=firstmate:0 fm_backend_target_exists hc firstmate:0) \
+    && fail "the fallback target must not resolve as an hc terminal"
 
   # The pair is required: a bare HC_TERMINAL_ID without a socket keeps the
   # fallback, and the earlier innermost markers still win.
@@ -3569,23 +3592,88 @@ test_discover_supervisor_hc() {
   [ "$out" = "firstmate:0" ] || fail "a bare HC_TERMINAL_ID must keep the tmux fallback: $out"
 
   out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='%3' HERDR_ENV='' HERDR_PANE_ID='' \
-    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET=/tmp/fm-test.sock discover_supervisor_target)
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" FM_HC_SOCKET="$sock" discover_supervisor_target)
   [ "$out" = '%3' ] || fail "TMUX_PANE nested in an hc terminal must keep tmux: $out"
   out=$(FM_SUPERVISOR_TARGET='' TMUX_PANE='' HERDR_ENV=1 HERDR_PANE_ID=w1:p9 HERDR_SESSION='' \
-    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET=/tmp/fm-test.sock discover_supervisor_target)
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" FM_HC_SOCKET="$sock" discover_supervisor_target)
   [ "$out" = "default:w1:p9" ] || fail "herdr markers nested in an hc terminal must keep herdr: $out"
   out=$(FM_SUPERVISOR_BACKEND='' TMUX_PANE='' HERDR_ENV=1 HERDR_PANE_ID=w1:p9 \
-    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET=/tmp/fm-test.sock discover_supervisor_backend)
+    HC_TERMINAL_ID=t9 HC_TERMINAL_SOCKET="$sock" discover_supervisor_backend)
   [ "$out" = herdr ] || fail "herdr markers nested in an hc terminal must keep herdr: $out"
 
-  # The resolution is deliberately fail-closed: the away daemon's supported
-  # list does not name hc, so it refuses at startup with the supported set
-  # rather than silently steering the tmux fallback.
-  if fm_backend_list_contains "$FM_SUPERVISOR_SUPPORTED_BACKENDS" hc; then
-    fail "the away daemon must not list hc as a supported supervisor backend"
-  fi
+  fm_backend_list_contains "$FM_SUPERVISOR_SUPPORTED_BACKENDS" hc \
+    || fail "the away daemon must list hc as a supported supervisor backend"
 
-  pass "discover_supervisor_{target,backend}: hc markers resolve <session>:<address> + hc; bare id, nested tmux/herdr keep their verdicts; supported list stays closed to hc"
+  pass "discover_supervisor_{target,backend}: hc markers on the session's own core resolve <session>:<address> + hc; another core's pair, a bare id, and nested tmux/herdr do not"
+}
+
+# --- hc supervisor injection through the real adapter ----------------------
+# The daemon injects into an hc supervisor terminal through bin/backends/hc.sh
+# against a fake hc: native busy from `get`, the composer from the visible
+# screen, and the submit proven by `send --wait`. The supervisor is a person's
+# app terminal, so it carries no Firstmate labels.
+hc_daemon_fake() {  # <dir> -> echoes the fake binary
+  mkdir -p "$1/hcfake"
+  cat > "$1/hcfake/hc" <<'SH'
+#!/usr/bin/env bash
+set -u
+D=${FAKE_HC_DIR:?}
+last=''
+for a in "$@"; do last=$a; done
+case "${1:-}" in
+  get)
+    [ "$last" = t9 ] || { printf '{"error":{"kind":"not_found"}}\n' >&2; exit 3; }
+    printf '{"address":"t9","state":"live","labels":{},"status":{"state":"%s"},"foreground":{"name":"claude","argv":["claude"],"pid":1}}\n' \
+      "$(cat "$D/status")"
+    ;;
+  read) cat "$D/screen" ;;
+  send)
+    printf '%s\n' "$last" >> "$D/sent"
+    printf '{"started":true,"wait":{"status":"working"}}\n'
+    ;;
+  *) printf '{}\n' ;;
+esac
+SH
+  chmod +x "$1/hcfake/hc"
+  printf '%s' "$1/hcfake/hc"
+}
+
+# hc_inject <dir> <fake> <message> <state>: one inject_msg into lab:t9 through
+# the real hc adapter, pinned to the fake binary.
+hc_inject() {
+  (unset HC_TERMINAL_ID HC_TERMINAL_SOCKET HC_SOCKET
+    FAKE_HC_DIR=$1 FM_HC_BIN=$2 FM_HC_SOCKET='' FM_DAEMON_PRIMARY_HARNESS=claude \
+      FM_SUPERVISOR_BACKEND=hc FM_SUPERVISOR_TARGET="lab:t9" inject_msg "$3" "$4")
+}
+
+test_inject_msg_hc_through_the_adapter() {
+  local dir state fake nbsp
+  nbsp=$(printf '\302\240')
+  dir=$(make_supercase inject-hc)
+  state="$dir/state"
+  afk_enter "$state"
+  fake=$(hc_daemon_fake "$dir")
+  printf 'idle\n' > "$dir/status"
+  printf 'transcript line\n────────────────────────\n❯%s\n────────────────────────\n  bypass permissions\n' "$nbsp" > "$dir/screen"
+  hc_inject "$dir" "$fake" "hello hc" "$state" \
+    || fail "inject_msg should deliver into an idle hc supervisor with an empty composer"
+  delivered_digest "$dir/sent" | grep -F 'hello hc' >/dev/null \
+    || fail "the digest did not reach hc send: $(cat "$dir/sent" 2>/dev/null)"
+
+  : > "$dir/sent"
+  printf 'working\n' > "$dir/status"
+  if hc_inject "$dir" "$fake" "busy now" "$state"; then
+    fail "inject_msg must defer while hc reports the supervisor working"
+  fi
+  [ ! -s "$dir/sent" ] || fail "a busy hc supervisor received input: $(cat "$dir/sent")"
+
+  printf 'idle\n' > "$dir/status"
+  printf '────────────────────────\n❯ half-typed reply\n────────────────────────\n' > "$dir/screen"
+  if hc_inject "$dir" "$fake" "over typing" "$state"; then
+    fail "inject_msg must defer over a person's unsubmitted hc composer text"
+  fi
+  [ ! -s "$dir/sent" ] || fail "an hc composer holding text received input: $(cat "$dir/sent")"
+  pass "inject_msg: an hc supervisor gets the digest only when idle with a proven-empty composer, through the hc adapter"
 }
 
 # --- t3code supervisor discovery and busy verdict --------------------------
@@ -4023,6 +4111,7 @@ test_fm_send_exits_nonzero_on_unproven_submit
 test_discover_supervisor_backend_precedence
 test_discover_supervisor_target_herdr
 test_discover_supervisor_hc
+test_inject_msg_hc_through_the_adapter
 test_discover_supervisor_t3code_after_env_tmux_and_herdr
 test_pane_is_busy_t3code_trusts_native_verdict_without_capture
 test_pane_is_busy_herdr_native_busy_state

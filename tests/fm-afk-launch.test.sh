@@ -1896,6 +1896,86 @@ e2e_rex() {
   rm -rf "$home_tmp" 2>/dev/null || true
 }
 
+# ---------------------------------------------------------------------------
+# E2E hc: the same invariant on a real herdr-core, inside a bin/fm-hc-lab.sh
+# lab session (never the person's own core). The daemon lands in its own
+# terminal on the captain's core, labeled for this home and its daemon label
+# but with no herdr.space, so the Herdr app never shows it; stop closes it by
+# that exact label and the captain's terminal is untouched throughout.
+# ---------------------------------------------------------------------------
+e2e_hc() {
+  local hc_bin ses sock home_tmp label cap_addr cap_target before during after
+  local rec_backend rec_target rec_label rec_json
+  hc_bin=${FM_HC_BIN:-}
+  [ -n "$hc_bin" ] || hc_bin=$(command -v herdr-core 2>/dev/null || true)
+  [ -n "$hc_bin" ] || hc_bin=$(command -v hc 2>/dev/null || true)
+  if [ -z "$hc_bin" ] || [ ! -x "$hc_bin" ] || ! command -v jq >/dev/null 2>&1; then
+    echo "skip: herdr-core or jq unavailable (hc e2e)"
+    return 0
+  fi
+  # shellcheck source=tests/hc-test-safety.sh
+  . "$ROOT/tests/hc-test-safety.sh"
+  ses=$(FM_HC_BIN=$hc_bin "$ROOT/bin/fm-hc-lab.sh" name afk)
+  FM_HC_BIN=$hc_bin "$ROOT/bin/fm-hc-lab.sh" provision "$ses" >/dev/null 2>&1 \
+    || { fail "hc e2e: lab could not provision with $hc_bin"; return 1; }
+  hc_test_refuse_if_unsafe "$ses" || { fail "hc e2e: provisioned session is not a lab session"; return 1; }
+  sock=$("$ROOT/bin/fm-hc-lab.sh" socket "$ses")
+  hc_e2e() {
+    (unset HC_TERMINAL_ID HC_TERMINAL_SOCKET HC_SCOPE HC_SOCKET
+      export HC_SESSION="$ses" FM_HC_SOCKET="$sock" FM_HC_BIN="$hc_bin"
+      . "$ROOT/bin/fm-backend.sh"; fm_backend_source hc; "$@")
+  }
+  hc_e2e_shape() { hc_e2e fm_backend_hc_cli "$ses" ls --json | jq -c '[.terminals[] | {address, state}]'; }
+  home_tmp=$(mktemp -d "${TMPDIR:-/tmp}/fm-afk-hc-home.XXXXXX")
+  label="fm-test-afk-daemon-$$"
+  cap_addr=$(hc_e2e fm_backend_hc_cli "$ses" run --bg --json --no-parent --outlive-parent --no-notify --cwd "$home_tmp" \
+    | jq -r '.address // empty')
+  cap_target="$ses:$cap_addr"
+  [ -n "$cap_addr" ] || fail "hc e2e: could not create the captain terminal"
+  enter_posture "$home_tmp" || fail "hc e2e: could not enter fixture posture"
+  before=$(hc_e2e_shape)
+
+  (unset HC_TERMINAL_ID HC_TERMINAL_SOCKET HC_SCOPE HC_SOCKET
+    FM_HOME="$home_tmp" FM_STATE_OVERRIDE="$home_tmp/state" FM_AFK_LAUNCH_LABEL="$label" \
+      FM_SUPERVISOR_TARGET="$cap_target" FM_SUPERVISOR_BACKEND=hc FM_AFK_LAUNCH_ENTRY="$SLEEPER" \
+      HC_SESSION="$ses" FM_HC_SOCKET="$sock" FM_HC_BIN="$hc_bin" "$LAUNCH" start >/dev/null 2>&1)
+
+  during=$(hc_e2e_shape)
+  IFS=$'\t' read -r rec_backend rec_target rec_label <"$home_tmp/state/.afk-daemon-terminal" 2>/dev/null || true
+  rec_json=$(hc_e2e fm_backend_hc_cli "$ses" get --json "${rec_target#*:}" 2>/dev/null)
+  if [ "$rec_backend" = hc ] && [ "$rec_label" = "$label" ] && [ "${rec_target%%:*}" = "$ses" ] \
+    && [ "$rec_target" != "$cap_target" ] \
+    && [ "$(printf '%s' "$rec_json" | jq -r '.labels["firstmate.task"] // empty')" = "$label" ] \
+    && [ "$(printf '%s' "$rec_json" | jq -r '.state // empty')" = live ]; then
+    pass "hc e2e: daemon launched in its own labeled terminal on the captain's core, recorded by exact address"
+  else
+    fail "hc e2e: no separate recorded daemon terminal ($rec_backend $rec_target $rec_label)"
+  fi
+  if [ -n "$rec_json" ] && [ "$(printf '%s' "$rec_json" | jq -r '.labels["herdr.space"] // empty')" = "" ]; then
+    pass "hc e2e: the daemon terminal carries no herdr.space, so the Herdr app keeps it hidden"
+  else
+    fail "hc e2e: the daemon terminal would show in the Herdr app ($rec_json)"
+  fi
+  if [ "$(printf '%s' "$during" | jq -c --arg a "$cap_addr" '[.[] | select(.address == $a)]')" \
+    = "$(printf '%s' "$before" | jq -c --arg a "$cap_addr" '[.[] | select(.address == $a)]')" ]; then
+    pass "hc e2e: captain terminal unchanged after start"
+  else
+    fail "hc e2e: captain terminal changed ($before -> $during)"
+  fi
+
+  (unset HC_TERMINAL_ID HC_TERMINAL_SOCKET HC_SCOPE HC_SOCKET
+    FM_HOME="$home_tmp" FM_STATE_OVERRIDE="$home_tmp/state" \
+      FM_SUPERVISOR_TARGET="$cap_target" FM_SUPERVISOR_BACKEND=hc \
+      HC_SESSION="$ses" FM_HC_SOCKET="$sock" FM_HC_BIN="$hc_bin" "$LAUNCH" stop >/dev/null 2>&1)
+
+  after=$(hc_e2e_shape)
+  if [ "$after" = "$before" ]; then pass "hc e2e: only the captain terminal remains after stop"; else fail "hc e2e: terminals changed ($before -> $after)"; fi
+  if [ ! -e "$home_tmp/state/.afk-daemon-terminal" ] && [ ! -e "$home_tmp/state/.afk" ]; then pass "hc e2e: record + .afk cleared on stop"; else fail "hc e2e: record or .afk not cleared"; fi
+
+  hc_test_safe_teardown "$ROOT" "$ses" >/dev/null 2>&1 || fail "hc e2e: lab teardown failed for $ses"
+  rm -rf "$home_tmp" 2>/dev/null || true
+}
+
 unit_clear_stale
 unit_per_task_markers_session_scoped
 unit_enter_records_the_posture_in_one_step_without_a_daemon
@@ -1953,5 +2033,6 @@ unit_flag_write_failure_aborts
 e2e_herdr
 e2e_tmux
 e2e_rex
+e2e_hc
 
 [ "$FAILED" -eq 0 ] || exit 1

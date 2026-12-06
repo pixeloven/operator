@@ -12,9 +12,19 @@
 #
 # A core session is an isolated state/socket domain, so isolation here is an
 # owned directory holding scratch XDG_STATE_HOME / XDG_CONFIG_HOME /
-# XDG_DATA_HOME plus an explicitly pinned HC_SESSION and HC_SOCKET - every hc
-# call this helper makes carries all five, and ambient HC_TERMINAL_* markers
-# are stripped, exactly like bin/backends/hc.sh.
+# XDG_DATA_HOME, a private XDG_RUNTIME_DIR, plus an explicitly pinned
+# HC_SESSION and HC_SOCKET - every hc call this helper makes carries all six,
+# and ambient HC_TERMINAL_* markers are stripped, exactly like
+# bin/backends/hc.sh.
+#
+# The private runtime dir matters beyond tidiness: hc starts its core and
+# terminal holders as systemd user units whenever
+# $XDG_RUNTIME_DIR/systemd/private exists. Inside a container that shares the
+# host's /run/user/$UID (a distrobox box), those units run on the HOST, outside
+# the lab's process tree and with the host's programs, so a login shell only
+# the container has (its /usr/bin/zsh, say) fails with `cannot start`. The
+# private dir has no systemd socket, so hc runs them as plain processes in the
+# caller's own environment, where the teardown sweep finds them.
 #
 # Session names must begin with "fm-hclab-" and can never be "default".
 # The name command sanitizes the label, caps it at 16 characters, and appends
@@ -93,6 +103,12 @@ fm_hclab_socket() { # <session>
   printf '%s/%s.sock' "$(fm_hclab_sock_dir)" "$1"
 }
 
+# The private XDG_RUNTIME_DIR sits beside the sockets, under the same short
+# root, so any socket hc binds inside it stays within AF_UNIX's path ceiling.
+fm_hclab_runtime_dir() { # <session>
+  printf '%s/%s.rt' "$(fm_hclab_sock_dir)" "$1"
+}
+
 fm_hclab_tripwire_path() { # <session>
   printf '%s/fleet-state.txt' "$(fm_hclab_session_dir "$1")"
 }
@@ -128,6 +144,7 @@ fm_hclab_cli() { # <session> <hc arguments...>
     XDG_STATE_HOME="$dir/env/xdg-state" \
     XDG_CONFIG_HOME="$dir/env/xdg-config" \
     XDG_DATA_HOME="$dir/env/xdg-data" \
+    XDG_RUNTIME_DIR="$(fm_hclab_runtime_dir "$name")" \
     HC_SESSION="$name" \
     HC_SOCKET="$(fm_hclab_socket "$name")" \
     "$bin" "$@" </dev/null
@@ -215,18 +232,23 @@ fm_hclab_provision() { # <session>
     return 1
   }
   mkdir -p "$dir/env/xdg-state" "$dir/env/xdg-config" "$dir/env/xdg-data" || return 1
-  fm_hclab_real_state_roots > "$(fm_hclab_roots_path "$name")" || {
+  mkdir -m 700 "$(fm_hclab_runtime_dir "$name")" || {
     rm -rf "$dir"
+    fm_hclab_error "could not create the private runtime dir for '$name'; refusing to adopt or overwrite it"
+    return 1
+  }
+  fm_hclab_real_state_roots > "$(fm_hclab_roots_path "$name")" || {
+    rm -rf "$dir" "$(fm_hclab_runtime_dir "$name")"
     fm_hclab_error "could not record the fleet-state roots"
     return 1
   }
   fm_hclab_fleet_state_recorded "$(fm_hclab_roots_path "$name")" > "$(fm_hclab_tripwire_path "$name")" || {
-    rm -rf "$dir"
+    rm -rf "$dir" "$(fm_hclab_runtime_dir "$name")"
     fm_hclab_error "could not record the fleet-state tripwire"
     return 1
   }
   fm_hclab_cli "$name" server start --json >/dev/null 2>&1 || {
-    rm -rf "$dir"
+    rm -rf "$dir" "$(fm_hclab_runtime_dir "$name")"
     fm_hclab_error "could not start lab core for '$name'"
     return 1
   }
@@ -368,10 +390,12 @@ fm_hclab_teardown() { # <session>
   # session dir, so a failed check keeps the whole lab dir for inspection.
   fm_hclab_check_tripwire "$name" || return 1
   # The lab owns every byte under $dir (scratch XDG roots, tripwire) plus the
-  # sockets this session's name covers - its <name>.sock plus any
-  # <name>.holder.<hash>.sock the session's hold daemon bound. Remove only
-  # those, never the shared lab or socket roots.
+  # paths this session's name covers - its <name>.sock, any
+  # <name>.holder.<hash>.sock the session's hold daemon bound, and its private
+  # <name>.rt runtime dir. Remove only those, never the shared lab or socket
+  # roots.
   rm -f "$(fm_hclab_socket "$name")" 2>/dev/null || true
+  rm -rf "$(fm_hclab_runtime_dir "$name")" 2>/dev/null || true
   local holder_sock
   for holder_sock in "$(fm_hclab_sock_dir)/$name".holder.*.sock; do
     [ -e "$holder_sock" ] || continue
