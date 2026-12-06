@@ -47,6 +47,7 @@ path	bin/fm-wake-lib.sh	ADR-0012	decision	-	notification reconciliation
 path	bin/fm-watch.sh	ADR-0012	decision	-	notification reconciliation
 path	docs/configuration.md	ADR-0012	decision	-	notification reconciliation
 path	docs/remote-secondmates.md	ADR-0012	decision	-	notification reconciliation
+path	docs/verification/process-event-sources.md	ADR-0012	decision	-	notification reconciliation
 path	tests/fm-backend-herdr-presentation-e2e.test.sh	ADR-0012	decision	-	notification reconciliation
 path	tests/fm-pi-watch-extension.test.sh	ADR-0012	decision	-	notification reconciliation
 path	tests/fm-procevent.test.sh	ADR-0012	decision	-	notification reconciliation

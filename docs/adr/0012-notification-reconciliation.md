@@ -23,6 +23,7 @@ ADR-0001 remains the default, but the following existing upstream files may carr
 - `bin/fm-watch.sh`
 - `docs/configuration.md`
 - `docs/remote-secondmates.md`
+- `docs/verification/process-event-sources.md`
 - `tests/fm-backend-herdr-presentation-e2e.test.sh`
 - `tests/fm-pi-watch-extension.test.sh`
 - `tests/fm-procevent.test.sh`
