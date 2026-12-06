@@ -328,6 +328,15 @@ fm_backend_hc_caller_terminal() {  # <session>
   printf '%s' "$addr"
 }
 
+# fm_backend_hc_windows_host: true on a native-Windows bash (Git Bash, MSYS2,
+# or Cygwin), where hc's own default shell is not bash.
+fm_backend_hc_windows_host() {
+  case "$(uname -s 2>/dev/null)" in
+    MINGW*|MSYS*|CYGWIN*) return 0 ;;
+  esac
+  return 1
+}
+
 # fm_backend_hc_create_task: start a login shell terminal in <cwd> for
 # <window-label>, refusing a live duplicate in this home. Prints the address.
 # The terminal's parent is the launching supervisor's own terminal when
@@ -339,9 +348,20 @@ fm_backend_hc_caller_terminal() {  # <session>
 # A finished terminal carrying this exact task and home label can never host
 # an agent again, so it is removed first: a respawn or rebind then leaves one
 # terminal for the task rather than a dead tab beside the new one.
+# fm-spawn types bash into the terminal, so on a Windows host
+# the program is the host's /usr/bin/bash (Git Bash under Git for Windows) as a
+# login shell; elsewhere hc's default shell runs.
 fm_backend_hc_create_task() {  # <session> <window-label> <cwd> [space]
-  local session=$1 label=$2 cwd=$3 space=${4:-} home scoped dup out address stale parent
-  local -a parent_args
+  local session=$1 label=$2 cwd=$3 space=${4:-} home scoped dup out address stale parent bash_path
+  local -a parent_args program=()
+  if fm_backend_hc_windows_host; then
+    bash_path=$(cygpath -w /usr/bin/bash 2>/dev/null) || bash_path=""
+    [ -n "$bash_path" ] || {
+      echo "error: cannot resolve Git Bash for $label: 'cygpath -w /usr/bin/bash' gave no path" >&2
+      return 1
+    }
+    program=("$bash_path" -l)
+  fi
   home=$(fm_backend_hometag)
   scoped=$(fm_backend_hc_scoped_label "$label")
   [ -n "$space" ] || space=${FM_HC_SPACE:-fm-$home}
@@ -364,7 +384,8 @@ fm_backend_hc_create_task() {  # <session> <window-label> <cwd> [space]
   out=$(fm_backend_hc_cli "$session" run --bg --json "${parent_args[@]}" --outlive-parent --no-notify \
     --cwd "$cwd" \
     --label "firstmate.task=$label" --label "firstmate.home=$home" \
-    --label "herdr.space=$space" --label "herdr.tab=$scoped" 2>&1) \
+    --label "herdr.space=$space" --label "herdr.tab=$scoped" \
+    ${program[@]+"${program[@]}"} 2>&1) \
     || { echo "error: hc run failed for $label: $out" >&2; return 1; }
   address=$(printf '%s' "$out" | jq -r '.address // empty' 2>/dev/null)
   fm_backend_hc_address_valid "$address" || { echo "error: hc run did not return a terminal address for $label (got: $out)" >&2; return 1; }

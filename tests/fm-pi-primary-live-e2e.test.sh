@@ -260,6 +260,7 @@ cp "$ROOT/.pi/extensions/lib/fm-calm-working-ship.ts" "$PROJECT/.pi/extensions/l
 cp "$ROOT/.pi/extensions/lib/fm-calm-working-ship-sprite.ts" "$PROJECT/.pi/extensions/lib/fm-calm-working-ship-sprite.ts"
 cp "$ROOT/.pi/extensions/lib/po-theme-values.ts" "$PROJECT/.pi/extensions/lib/po-theme-values.ts"
 cp "$ROOT/.pi/extensions/lib/po-theme-calm.ts" "$PROJECT/.pi/extensions/lib/po-theme-calm.ts"
+cp "$ROOT/.pi/extensions/lib/fm-calm-working-spaceship.ts" "$PROJECT/.pi/extensions/lib/fm-calm-working-spaceship.ts"
 cp "$ROOT/.pi/extensions/lib/fm-branch-dispatch.ts" "$PROJECT/.pi/extensions/lib/fm-branch-dispatch.ts"
 cp "$ROOT/.pi/extensions/lib/fm-native-contract.ts" "$PROJECT/.pi/extensions/lib/fm-native-contract.ts"
 cp "$ROOT/.pi/extensions/lib/fm-async-exec.ts" "$PROJECT/.pi/extensions/lib/fm-async-exec.ts"

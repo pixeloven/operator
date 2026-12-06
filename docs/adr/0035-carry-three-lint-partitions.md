@@ -1,6 +1,6 @@
 # ADR-0035: Carry a third CI lint partition until a sync brings one
 
-- **Status:** Accepted
+- **Status:** Retired 2026-12-06 by the eighth upstream synchronization, which brought upstream #8431's `--partition <k>of<n>` support and a four-partition lint matrix; the synchronization took upstream's parser, matrix, and test, and the A4 allowlist drops `tests/fm-lint.test.sh`, while `bin/fm-lint.sh` and `.github/workflows/ci.yml` stay on it for ADR-0032 and ADR-0011
 - **Date:** 2026-11-16
 - **Deciders:** The operator
 - **Source:** "Lint 1" cancelled at the 30-minute job timeout on main and on pull requests #61, #62, #63, #64, and #65; self-retiring local carry

@@ -15,15 +15,16 @@ The hc adapter itself lives in `bin/backends/`, but the spawn, control, liveness
 
 ADR-0001 remains the default, and the following inherited files may carry these bounded changes:
 
-- `bin/fm-spawn.sh`: accepting `--secondmate` on hc, recording the spawn core's `hc_core`, placing a secondmate in its own home's Herdr app space, and re-creating a reclaimed hc terminal only in the recorded session while it still reaches the recorded core
-- `bin/fm-control-lib.sh`: listing hc as state-verified and relaunch-capable, and an hc absence verdict that holds every hc reading to the recorded `hc_core`
+- `bin/fm-spawn.sh`: recording the spawn core's `hc_core`, placing a secondmate in its own home's Herdr app space, and re-creating a reclaimed hc terminal only in the recorded session while it still reaches the recorded core
+- `bin/fm-control-lib.sh`: an hc absence verdict that holds every hc reading to the recorded `hc_core`
 - `bin/fm-control.sh`: the hc rows of `exit` and `relaunch`
 - `bin/fm-secondmate-liveness-lib.sh`: settling every hc liveness reading against the recorded core, and refusing to respawn after a failed hc kill
-- `bin/fm-backend.sh`: the comment describing the hc classifier
+- `bin/fm-backend.sh`: the comment describing the hc classifier, and hc's `state-verified`, `relaunch`, and `secondmate` answers in the capability table, which accept `--secondmate` on hc and list hc as state-verified and relaunch-capable since upstream #8783 replaced the per-backend name lists in `bin/fm-spawn.sh` and `bin/fm-control-lib.sh` (eighth synchronization)
 - `bin/fm-teardown.sh`: closing a forced-retired secondmate's hc workers as that secondmate's home
 - `bin/fm-install-hc.sh` and the herdr-core pin assertion in `.github/workflows/ci.yml`: pinning herdr-core 0.1.20, the release the core identity and `ls --all` were measured on
 - `docs/architecture.md`, `docs/hc-backend.md`, `docs/agent-control.md`, `docs/configuration.md`, and `docs/verification/runtime-backends.md`: the sentences and verification record describing these behaviors
 - `tests/fm-backend-hc.test.sh`: the regression cases for these behaviors
+- `tests/fm-backend.test.sh`: hc in the expected `state-verified`, `relaunch`, and `secondmate` lists of the capability-table case (eighth synchronization)
 
 Moving an existing task from another backend onto hc, and every other backend's behavior, are outside this exception.
 

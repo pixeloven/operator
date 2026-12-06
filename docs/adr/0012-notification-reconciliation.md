@@ -23,11 +23,12 @@ ADR-0001 remains the default, but the following existing upstream files may carr
 - `bin/fm-watch.sh`
 - `docs/configuration.md`
 - `docs/remote-secondmates.md`
+- `docs/verification/process-event-sources.md`
 - `tests/fm-backend-herdr-presentation-e2e.test.sh`
 - `tests/fm-pi-watch-extension.test.sh`
 - `tests/fm-procevent.test.sh`
 - `tests/fm-wake-queue.test.sh`
-- `tests/fm-watch-triage.test.sh`
+- `tests/fm-watch-triage-busy.test.sh`, where upstream #8431 moved the process-event cases out of `tests/fm-watch-triage.test.sh` (eighth synchronization)
 
 [`docs/configuration.md`](../configuration.md#process-to-event-sources-stateprocevent) remains the single owner of the durability and presentation contract.
 The remote-secondmate page carries only the client-path consequence.
@@ -39,6 +40,7 @@ In `bin/fm-wake-lib.sh`, the recovery floor for a lost or malformed wake counter
 It no longer scans the queue itself, because `fm_wake_append_locked` already raises every append past the queue's highest row with upstream's exact decimal-text pass from upstream #6467, under the same queue lock and over the same row filter.
 The removed scan compared awk numbers, so it was equivalent except next to the 64-bit limit, where it rounded a row up and overflowed bash's counter.
 `tests/fm-wake-queue.test.sh` covers a lost counter beside a row next to that limit, beside markers that outrank every row, and beside an unreadable queue.
+Upstream's opt-in `config/procevent-publish-once` from the eighth synchronization offers one pending row per result behind a flag; this reconciliation keeps that publication unconditional, so the flag changes nothing here and `docs/configuration.md` says so.
 Every other upstream file remains outside this exception.
 Renames, broad rewrites, unrelated cleanup, and changes to preserved fleet state or historical evidence remain prohibited.
 

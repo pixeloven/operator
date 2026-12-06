@@ -31,6 +31,7 @@ Renames, broad rewrites, unrelated cleanup, and changes to private fleet lifecyc
 The inherited completion path can verify canonical archived answer provenance without weakening active-row, exact-identity, close-mode, replay, or missing-row refusal guarantees.
 Future upstream merges have an explicit three-file contact surface to review.
 The fork-contract gate accepts exactly these paths while continuing to reject unrelated upstream-file changes.
+Since the eighth synchronization, the archived verifier also accepts upstream's trailing `Selected answer:` line from `config/hold-answer-words` on non-reconciled records, while the recorded digest still covers only the decision text.
 
 ## Verification
 

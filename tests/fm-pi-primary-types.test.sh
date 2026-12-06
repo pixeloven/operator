@@ -42,6 +42,7 @@ cp "$ROOT/.pi/extensions/lib/fm-calm-working-ship.ts" "$TMP_ROOT/lib/fm-calm-wor
 cp "$ROOT/.pi/extensions/lib/fm-calm-working-ship-sprite.ts" "$TMP_ROOT/lib/fm-calm-working-ship-sprite.ts"
 cp "$ROOT/.pi/extensions/lib/po-theme-values.ts" "$TMP_ROOT/lib/po-theme-values.ts"
 cp "$ROOT/.pi/extensions/lib/po-theme-calm.ts" "$TMP_ROOT/lib/po-theme-calm.ts"
+cp "$ROOT/.pi/extensions/lib/fm-calm-working-spaceship.ts" "$TMP_ROOT/lib/fm-calm-working-spaceship.ts"
 cp "$ROOT/.pi/extensions/lib/fm-operational-input.ts" "$TMP_ROOT/lib/fm-operational-input.ts"
 node - "$TMP_ROOT" "$version" <<'JS'
 const { writeFileSync } = require("node:fs");

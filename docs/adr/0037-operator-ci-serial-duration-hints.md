@@ -1,6 +1,6 @@
 # ADR-0037: The test runner may carry operator-CI duration hints for inherited serial scripts
 
-- **Status:** Accepted
+- **Status:** Accepted (rows moved to `tests/fm-test-ci-timings.tsv` and refreshed by the eighth synchronization)
 - **Date:** 2026-11-17
 - **Deciders:** The operator
 - **Source:** "Behavior portable serial 11" cancelled at the 30-minute job timeout twice on pull request #67 and ran 25 to 29 minutes on main and other pull requests; local carry refreshed or retired at each upstream synchronization
@@ -32,6 +32,11 @@ The packing target's ten-minute reserve under the job timeout is what absorbs ru
 The shard count, the default weight, the coverage bounds, the packing logic, and every other runner behavior are outside this exception.
 Upstream's `docs/fm-test-portable-shards.md` still describes the inherited hint provenance; it stays upstream bytes and this record owns the downstream values.
 At each upstream synchronization, a changed upstream row takes upstream's value, and any row still differing from upstream by more than the margin is refreshed from a later operator timing artifact set rather than kept by hand; when no row differs by the margin, this exception ends.
+
+The eighth synchronization brought upstream #8431, which moved the hints into the committed timings file `tests/fm-test-ci-timings.tsv` and refreshed every row from upstream's own CI medians, so every carried row took upstream's value first.
+Against the medians of operator CI runs 44857587148, 44868938543, 44879042898, 45230265800, 46225201560, 46358717085, and 47578745217, seven inherited rows still differed by more than the margin and now hold those medians in that file: `tests/fm-pr-check-security.test.sh`, `tests/fm-remote-secondmate-lifecycle-e2e.test.sh`, `tests/fm-session-lock-ancestry.test.sh`, `tests/fm-spawn-dispatch-profile.test.sh`, `tests/fm-teardown.test.sh`, `tests/fm-watch-triage-wedge-defer.test.sh`, and `tests/fm-watch-wedge-cap.test.sh`.
+`tests/fm-agy-primary.test.sh` and `tests/fm-watch-triage.test.sh` also differed, but upstream rewrote both in the same range (the second split into `tests/fm-watch-triage-busy.test.sh`), so the operator samples measured a different script and those rows keep upstream's value until operator CI measures the merged scripts.
+The shard count is now upstream's 19 and the packing target upstream's 900,000 ms.
 
 ## Consequences
 
