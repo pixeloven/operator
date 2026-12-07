@@ -133,7 +133,6 @@ lib	-	bin/fm-supervise-daemon.sh	upstream	# Supervisor backends this daemon know
 lib	-	bin/fm-supervise-daemon.sh	upstream	# through the same dispatcher primitives as herdr (bin/backends/rex.sh,	# through the same dispatcher primitives as herdr (bin/backends/rex.sh). zellij,
 lib	-	bin/fm-supervise-daemon.sh	upstream	# bin/backends/hc.sh: native busy from `hc get`, the composer from the	
 lib	-	bin/fm-supervise-daemon.sh	upstream	# visible screen, and a submit proven by `hc send --wait`). zellij,	
-lib	-	bin/fm-supervise-daemon.sh	upstream	FM_SUPERVISOR_SUPPORTED_BACKENDS="tmux herdr rex hc t3code"	FM_SUPERVISOR_SUPPORTED_BACKENDS="tmux herdr rex t3code"
 lib	-	bin/fm-supervise-daemon.sh	upstream	# --- auto-discover the supervisor BACKEND (tmux, herdr, rex, hc, or t3code) first --	# --- auto-discover the supervisor BACKEND (tmux, herdr, or t3code) first --
 lib	-	bin/fm-supervise-daemon.sh	upstream	# (herdr) > TERM_PROGRAM=rex (rex) > the hc terminal markers (hc) > a live T3	
 lib	-	bin/fm-supervise-daemon.sh	upstream	# thread in this home (t3code) >	
