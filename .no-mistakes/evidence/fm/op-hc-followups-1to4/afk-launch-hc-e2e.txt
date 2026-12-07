@@ -1,0 +1,7 @@
+ok - hc e2e: daemon launched in its own labeled terminal on the captain's core, recorded by exact address
+ok - hc e2e: the daemon terminal carries no herdr.space, so the Herdr app keeps it hidden
+ok - hc e2e: captain terminal unchanged after start
+ok - hc e2e: only the captain terminal remains after stop
+ok - hc e2e: record + .afk cleared on stop
+FM_TEST_COMPLETE
+exit=0
