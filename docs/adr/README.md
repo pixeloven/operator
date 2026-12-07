@@ -55,6 +55,7 @@ Use [`_template.md`](_template.md).
 | [0041](0041-bug-fix-carries-in-one-register.md) | Bug-fix carries are rows in one carry register | Accepted | Architecture review of upstream synchronization; amends ADR-0001 and ADR-0020 |
 | [0042](0042-navigator-reorganisation-tool.md) | Navigators are reorganised with one PixelOven tool, starting with inventory and move | Accepted (amended 2026-11-29 by the rename slice) | Navigator rename and reorganisation design; the operator's decisions of 2026-11-27 and 2026-11-28 |
 | [0043](0043-task-workers-deny-unused-claude-ai-connectors.md) | Claude task workers launch without the unused claude.ai connectors | Accepted | The operator's 2026-12-05 decision on the main-lane Reddit proposals |
+| [0044](0044-hc-away-mode-and-crew-state.md) | Run away mode on hc and read hc tasks in the crew-state classifier | Proposed | Follow-ups 2 and 3 of pull request #59; amends the scope of ADR-0031 |
 
 Exceptions to ADR-0017's go-public criteria that the operator has approved are recorded in
 [`0017-go-public-exceptions.md`](0017-go-public-exceptions.md).

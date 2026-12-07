@@ -4049,10 +4049,55 @@ Real Herdr.app exercise on 2026-11-02: the official herdr-app 0.1.11 bundle (sha
 | Marker-less process with no `herdr-app.sock` at all | Undetected, resolving `tmux`. |
 | Real `default` core file-meta before/after | Byte-identical - the lab never drove the shared core. |
 
-`bin/fm-supervisor-target-lib.sh` now resolves `$HC_TERMINAL_ID`+`$HC_TERMINAL_SOCKET` to `<session>:<address>`/`hc`; `bin/fm-supervise-daemon.sh` still supports only `tmux herdr rex t3code` and refuses the resolved backend loudly.
+`bin/fm-supervisor-target-lib.sh` resolves `$HC_TERMINAL_ID`+`$HC_TERMINAL_SOCKET` to `<session>:<address>`/`hc` when the socket is that session's own core; [Lab runtime directory and away mode](#lab-runtime-directory-and-away-mode) records the away daemon's hc evidence.
+
+### Lab runtime directory and away mode
+
+Measured on 2026-12-06 with `hc 0.1.21` on Linux (kernel 7.3.6), from inside an Ubuntu 24.04 `distrobox` container that shares the host's `/run/user/<uid>`, with the login shell `/usr/bin/zsh` (zsh 5.9.2) that only the container has.
+`FM_HC_BIN` named the release binary itself rather than a wrapper, so hc saw the caller's environment unchanged.
+
+hc starts its core and terminal holders as systemd user units whenever `$XDG_RUNTIME_DIR/systemd/private` exists, and the shared runtime dir has that socket, so a lab that passed the ambient runtime dir got a core on the host.
+Before `bin/fm-hc-lab.sh` gave each session a private runtime dir, a lab provisioned that way refused the login shell:
+
+```text
+$ FM_HC_BIN=$HOME/.local/bin/herdr-core bin/fm-hc-lab.sh run <lab> run --bg --json --no-parent --outlive-parent --no-notify --cwd /tmp
+{"error":{"hint":"check the program name and cwd","kind":"spawn_failed","message":"cannot start \"/usr/bin/zsh\": No such file or directory (os error 2)"}}
+```
+
+With the private runtime dir, the same binary and shell passed both real-core smokes with no `SHELL` override, and `systemctl --user list-units` showed no lab unit afterwards:
+
+```text
+$ FM_HC_BIN=$HOME/.local/bin/herdr-core bash tests/fm-backend-hc-smoke.test.sh
+ok - hc smoke: create_task started fm-hclab-smoke-1584917-14869:t1
+ok - hc smoke: current_path follows the shell's cwd
+ok - hc smoke: send_text_line ran the command and capture shows its output
+ok - hc smoke: send_text_submit delivers through send --wait (verdict empty)
+ok - hc smoke: agent_state reads dead for a shell and alive for an agent-named foreground
+ok - hc smoke: kill closes and removes the terminal
+FM_TEST_COMPLETE
+$ FM_HC_BIN=$HOME/.local/bin/herdr-core bash tests/fm-backend-hc-appdetect-smoke.test.sh
+ok - app-terminal: spawn env claiming a herdr.space-labeled terminal auto-selects hc, notices, records backend_detect=app-terminal, labels the worker, and parents it to the launching terminal
+ok - app-window is not a signal: a live herdr-app.sock over a running spawn core keeps the default backend silently and records nothing
+ok - app-window is not a signal: a live window beside a session with no running core keeps the default silently and starts nothing
+ok - explicit: config/backend=hc wins over the app signals and records no detection provenance
+FM_TEST_COMPLETE
+```
+
+The away launcher's hc daemon terminal ran on the same lab core, with a sleeper standing in for the daemon (`e2e_hc` in `tests/fm-afk-launch.test.sh`):
+
+```text
+ok - hc e2e: daemon launched in its own labeled terminal on the captain's core, recorded by exact address
+ok - hc e2e: the daemon terminal carries no herdr.space, so the Herdr app keeps it hidden
+ok - hc e2e: captain terminal unchanged after start
+ok - hc e2e: only the captain terminal remains after stop
+ok - hc e2e: record + .afk cleared on stop
+```
+
+Digest injection into an hc supervisor terminal is pinned against a fake hc in `tests/fm-daemon.test.sh`; no real harness ran as the supervisor.
 
 ### Not verified
 
 - A spawn with a real harness rather than the stand-in.
+- Away-mode digest delivery into a real harness's hc terminal: the composer proof reads the unstyled visible screen, which cannot tell dim placeholder text from typed text, so such a harness may defer rather than inject.
 - `send --wait`'s `started`/`working` proof against a real status-reporting harness; the lab run covered a non-reporting shell, whose verdict falls to the composer screen.
 - Native `status.state` reported by a real harness launched through `bin/fm-spawn.sh`.

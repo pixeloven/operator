@@ -39,6 +39,87 @@ label.accept	D	bin/backends/paseo.sh	upstream	'.[]? | select((.name as $n | $wan
 label.accept	D	bin/backends/paseo.sh	upstream	label=$(po_home_accept "$(fm_backend_paseo_workspace_label)")	label=$(fm_backend_paseo_workspace_label)
 label.accept	D	bin/backends/paseo.sh	upstream	'.[] | select(.workspaceId == $id and (.name as $n | $label | split("\n") | any(. == $n))) | .cwd' | head -1)	'.[] | select(.workspaceId == $id and .name == $label) | .cwd' | head -1)
 label.afk	T	bin/fm-afk-launch.sh	upstream	FM_AFK_LAUNCH_WS_LABEL=$("$FM_AFK_LAUNCH_DIR/po-theme.sh" label afk 2>/dev/null || printf 'firstmate-afk-daemon')	FM_AFK_LAUNCH_WS_LABEL="firstmate-afk-daemon"
+lib	-	bin/fm-afk-launch.sh	upstream	# workspace with --no-focus, a detached tmux session, a dedicated Rex session, or	# workspace with --no-focus, or a detached tmux session) that never touches the
+lib	-	bin/fm-afk-launch.sh	upstream	# an hc terminal without the herdr.space label the Herdr app projects, so the	
+lib	-	bin/fm-afk-launch.sh	upstream	# app never shows it) that never touches the	
+lib	-	bin/fm-afk-launch.sh	upstream	# Supported backends: herdr, tmux, rex, and hc for `start`; t3code only through	# Supported backends: herdr, tmux, and rex for `start`; t3code only through
+lib	-	bin/fm-afk-launch.sh	upstream	# tab and keeps its focus. On hc it runs in its own parentless terminal on the	# tab and keeps its focus.
+lib	-	bin/fm-afk-launch.sh	upstream	# captain's core, labeled with this home and a daemon task label (closed by	
+lib	-	bin/fm-afk-launch.sh	upstream	# that exact label) but no herdr.space, so the Herdr app keeps it hidden.	
+lib	-	bin/fm-afk-launch.sh	upstream	# An hc daemon terminal is started by the core, not by this process, so it	
+lib	-	bin/fm-afk-launch.sh	upstream	# inherits none of this process's environment: a deliberate FM_HC_BIN or	
+lib	-	bin/fm-afk-launch.sh	upstream	# FM_HC_SOCKET pin (bin/backends/hc.sh) is passed on explicitly.	
+lib	-	bin/fm-afk-launch.sh	upstream	local pins=''	
+lib	-	bin/fm-afk-launch.sh	upstream	if [ "$2" = hc ]; then	
+lib	-	bin/fm-afk-launch.sh	upstream	[ -z "${FM_HC_BIN:-}" ] || pins="$pins $(printf 'FM_HC_BIN=%q' "$FM_HC_BIN")"	
+lib	-	bin/fm-afk-launch.sh	upstream	[ -z "${FM_HC_SOCKET:-}" ] || pins="$pins $(printf 'FM_HC_SOCKET=%q' "$FM_HC_SOCKET")"	
+lib	-	bin/fm-afk-launch.sh	upstream	fi	
+lib	-	bin/fm-afk-launch.sh	upstream	printf 'exec env FM_HOME=%q FM_SUPERVISOR_TARGET=%q FM_SUPERVISOR_BACKEND=%q FM_DAEMON_PRIMARY_HARNESS=%q%s %q' \	printf 'exec env FM_HOME=%q FM_SUPERVISOR_TARGET=%q FM_SUPERVISOR_BACKEND=%q FM_DAEMON_PRIMARY_HARNESS=%q %q' \
+lib	-	bin/fm-afk-launch.sh	upstream	"$FM_HOME" "$1" "$2" "$(fm_afk_launch_primary_harness)" "$pins" "$(fm_afk_launch_entry_cmd)"	"$FM_HOME" "$1" "$2" "$(fm_afk_launch_primary_harness)" "$(fm_afk_launch_entry_cmd)"
+lib	-	bin/fm-afk-launch.sh	upstream	# dedicated session id, kept in FM_AFK_REC_EXTRA because closing kills it; an hc	# dedicated session id, kept in FM_AFK_REC_EXTRA because closing kills it.
+lib	-	bin/fm-afk-launch.sh	upstream	# record's third field is the terminal's firstmate.task label, kept because the	
+lib	-	bin/fm-afk-launch.sh	upstream	# close checks it before ending the terminal.	
+lib	-	bin/fm-afk-launch.sh	upstream	hc) [ -n "$extra" ] && fm_backend_source hc && fm_backend_hc_parse_target "$FM_AFK_REC_TARGET" ;;	
+lib	-	bin/fm-afk-launch.sh	upstream	# session, which is killed by its exact recorded id. An hc daemon terminal is	# session, which is killed by its exact recorded id.
+lib	-	bin/fm-afk-launch.sh	upstream	# ended and removed only while it still carries this home's label and its	
+lib	-	bin/fm-afk-launch.sh	upstream	# recorded task label (fm_backend_hc_kill).	
+lib	-	bin/fm-afk-launch.sh	upstream	hc)	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_source hc || return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	[ -n "$extra" ] || return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_hc_kill "$target" "" "$extra" 2>/dev/null	
+lib	-	bin/fm-afk-launch.sh	upstream	;;	
+lib	-	bin/fm-afk-launch.sh	upstream	hc)	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_source hc || return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	[ "$(fm_backend_hc_endpoint_state "$target")" = absent ]	
+lib	-	bin/fm-afk-launch.sh	upstream	;;	
+lib	-	bin/fm-afk-launch.sh	upstream	hc)	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_source hc || return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	[ "$(fm_backend_hc_endpoint_state "$target")" = ready ]	
+lib	-	bin/fm-afk-launch.sh	upstream	;;	
+lib	-	bin/fm-afk-launch.sh	upstream	# Launch the daemon in its own hc terminal on the captain's core: parentless,	
+lib	-	bin/fm-afk-launch.sh	upstream	# so the app's Agents panel nests nothing under the captain, and without the	
+lib	-	bin/fm-afk-launch.sh	upstream	# herdr.space label, so the Herdr app never projects it into the window. Its	
+lib	-	bin/fm-afk-launch.sh	upstream	# firstmate.home and firstmate.task labels identify it to the exact close.	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_create_hc() {  # <captain-target> <captain-backend>	
+lib	-	bin/fm-afk-launch.sh	upstream	local captain_target=$1 captain_backend=$2 session label out address target cmd	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_source hc || return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	session=${captain_target%%:*}	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_hc_parse_target "$captain_target" || {	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_log "cannot derive the hc session from captain target '$captain_target'"	
+lib	-	bin/fm-afk-launch.sh	upstream	return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	}	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_hc_version_check || { fm_afk_launch_log "herdr-core is not usable for the daemon terminal"; return 1; }	
+lib	-	bin/fm-afk-launch.sh	upstream	label=${FM_AFK_LAUNCH_LABEL:-"$FM_AFK_LAUNCH_WS_LABEL-$$-${RANDOM:-0}-$(date '+%s')"}	
+lib	-	bin/fm-afk-launch.sh	upstream	out=$(fm_backend_hc_cli "$session" run --bg --json --no-parent --outlive-parent --no-notify \	
+lib	-	bin/fm-afk-launch.sh	upstream	--cwd "$FM_HOME" --label "firstmate.task=$label" --label "firstmate.home=$(fm_backend_hometag)" 2>/dev/null) || {	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_log "hc could not create the daemon terminal '$label' in session '$session'"	
+lib	-	bin/fm-afk-launch.sh	upstream	return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	}	
+lib	-	bin/fm-afk-launch.sh	upstream	address=$(printf '%s' "$out" | jq -r '.address // empty' 2>/dev/null)	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_backend_hc_address_valid "$address" || {	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_log "hc create did not return an exact terminal address for '$label'"	
+lib	-	bin/fm-afk-launch.sh	upstream	return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	}	
+lib	-	bin/fm-afk-launch.sh	upstream	target="$session:$address"	
+lib	-	bin/fm-afk-launch.sh	upstream	cmd=$(fm_afk_launch_daemon_cmd "$captain_target" "$captain_backend")	
+lib	-	bin/fm-afk-launch.sh	upstream	if ! fm_afk_launch_record_write hc "$target" "$label"; then	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_log "failed to persist hc daemon terminal record; closing $target"	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_close_terminal hc "$target" "$label"	
+lib	-	bin/fm-afk-launch.sh	upstream	return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	fi	
+lib	-	bin/fm-afk-launch.sh	upstream	if ! fm_backend_hc_send_text_line "$target" "$cmd" "$label"; then	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_log "failed to run the daemon in hc terminal $target; closing it"	
+lib	-	bin/fm-afk-launch.sh	upstream	FM_AFK_REC_BACKEND=hc	
+lib	-	bin/fm-afk-launch.sh	upstream	FM_AFK_REC_TARGET=$target	
+lib	-	bin/fm-afk-launch.sh	upstream	FM_AFK_REC_EXTRA=$label	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_close_recorded || true	
+lib	-	bin/fm-afk-launch.sh	upstream	return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	fi	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_commit_terminal hc "$target" "$label" 1 || return 1	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_log "daemon launched in hidden hc terminal $target, supervising $captain_target"	
+lib	-	bin/fm-afk-launch.sh	upstream	}	
+lib	-	bin/fm-afk-launch.sh	upstream	hc)    fm_afk_launch_create_hc "$captain_target" "$captain_backend"; result=$? ;;	
+lib	-	bin/fm-afk-launch.sh	upstream	fm_afk_launch_log "no non-visible daemon-launch primitive for backend '$captain_backend' yet (supported: herdr, tmux, rex, hc)"	fm_afk_launch_log "no non-visible daemon-launch primitive for backend '$captain_backend' yet (supported: herdr, tmux, rex)"
 lib	-	bin/fm-herdr-groups.sh	upstream	# shellcheck source=bin/po-theme-lib.sh	
 lib	-	bin/fm-herdr-groups.sh	upstream	. "$SCRIPT_DIR/po-theme-lib.sh" || return 1	
 str.sidebar.needs	T	bin/fm-herdr-groups.sh	upstream	STATE_LABEL=$(po_str sidebar.needs); STATE_RANK=1 ;;	STATE_LABEL=needs-captain; STATE_RANK=1 ;;
@@ -47,6 +128,32 @@ lib	-	bin/fm-supervise-daemon.sh	upstream	. "$FM_DAEMON_DIR/po-theme-lib.sh"
 str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	local script='display notification (item 1 of argv) with title (item -1 of argv)'	local script='display notification (item 1 of argv) with title "firstmate: away-mode escalations WEDGED"'
 str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	-e 'end run' "${args[@]}" "$(po_str alert.wedge_title)" >/dev/null 2>&1 && return 0	-e 'end run' "${args[@]}" >/dev/null 2>&1 && return 0
 str.alert.wedge_title	T	bin/fm-supervise-daemon.sh	upstream	wedge_alarm_run_bounded herdr herdr notification show "$(po_str alert.wedge_title)" \	wedge_alarm_run_bounded herdr herdr notification show "firstmate: away-mode escalations WEDGED" \
+lib	-	bin/fm-supervise-daemon.sh	upstream	#          FM_SUPERVISOR_BACKEND    supervisor endpoint BACKEND (tmux|herdr|rex|hc|t3code;	#          FM_SUPERVISOR_BACKEND    supervisor endpoint BACKEND (tmux|herdr|rex|t3code;
+lib	-	bin/fm-supervise-daemon.sh	upstream	# Supervisor backends this daemon knows how to inject into today. rex and hc go	# Supervisor backends this daemon knows how to inject into today. rex goes
+lib	-	bin/fm-supervise-daemon.sh	upstream	# through the same dispatcher primitives as herdr (bin/backends/rex.sh,	# through the same dispatcher primitives as herdr (bin/backends/rex.sh). zellij,
+lib	-	bin/fm-supervise-daemon.sh	upstream	# bin/backends/hc.sh: native busy from `hc get`, the composer from the	
+lib	-	bin/fm-supervise-daemon.sh	upstream	# visible screen, and a submit proven by `hc send --wait`). zellij,	
+lib	-	bin/fm-supervise-daemon.sh	upstream	# --- auto-discover the supervisor BACKEND (tmux, herdr, rex, hc, or t3code) first --	# --- auto-discover the supervisor BACKEND (tmux, herdr, or t3code) first --
+lib	-	bin/fm-supervise-daemon.sh	upstream	# (herdr) > TERM_PROGRAM=rex (rex) > the hc terminal markers (hc) > a live T3	
+lib	-	bin/fm-supervise-daemon.sh	upstream	# thread in this home (t3code) >	
+lib	-	bin/fm-supervise-daemon.sh	upstream	elif fm_supervisor_hc_markers; then	
+lib	-	bin/fm-supervise-daemon.sh	upstream	backend_source="HC_TERMINAL_ID"	
+lib	-	bin/fm-supervise-daemon.sh	upstream	echo "error: away-mode daemon does not support supervisor backend '$BACKEND' yet (supported: $FM_SUPERVISOR_SUPPORTED_BACKENDS); set FM_SUPERVISOR_BACKEND=tmux|herdr|rex|hc|t3code and FM_SUPERVISOR_TARGET to run firstmate's own pane under a supported backend" >&2	echo "error: away-mode daemon does not support supervisor backend '$BACKEND' yet (supported: $FM_SUPERVISOR_SUPPORTED_BACKENDS); set FM_SUPERVISOR_BACKEND=tmux|herdr|rex|t3code and FM_SUPERVISOR_TARGET to run firstmate's own pane under a supported backend" >&2
+lib	-	bin/fm-supervise-daemon.sh	upstream	# $HC_SESSION/$HC_TERMINAL_ID on that session's own core (hc, composed into	
+lib	-	bin/fm-supervise-daemon.sh	upstream	# "<session>:<address>") > the live T3 thread in this home (t3code) >	# (herdr) > TERM_PROGRAM=rex (rex) > a live T3 thread in this home (t3code) >
+lib	-	bin/fm-supervise-daemon.sh	upstream	# firstmate:0 fallback. Exporting	# the live T3 thread in this home (t3code) > firstmate:0 fallback. Exporting
+lib	-	bin/fm-supervise-daemon.sh	upstream	elif fm_supervisor_in_hc; then	
+lib	-	bin/fm-supervise-daemon.sh	upstream	target_source="HC_TERMINAL_ID"	
+lib	-	bin/fm-supervise-daemon.sh	upstream	echo "warn: could not auto-discover supervisor pane (no FM_SUPERVISOR_TARGET, TMUX_PANE, HERDR_ENV/HERDR_PANE_ID, Rex block, hc terminal on its session's own core, or single live T3 thread in this home); falling back to '$discovered' - verify this is firstmate's pane" >&2	echo "warn: could not auto-discover supervisor pane (no FM_SUPERVISOR_TARGET, TMUX_PANE, HERDR_ENV/HERDR_PANE_ID, Rex block, or single live T3 thread in this home); falling back to '$discovered' - verify this is firstmate's pane" >&2
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   $REX_BLOCK and its resolved session under rex,	#                                   $REX_BLOCK and its resolved session under rex, or the
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   "<session>:<terminal-address>" from	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   $HC_SESSION/$HC_TERMINAL_ID under hc (only when	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   $HC_TERMINAL_SOCKET is that session's own core	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   socket), or the	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   "<session>:<pane-id>", a rex target, an hc	#                                   "<session>:<pane-id>", a rex target, or a T3
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   "<session>:<terminal-address>", or a T3	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   TERM_PROGRAM=rex selects rex, $HC_TERMINAL_ID	#                                   TERM_PROGRAM=rex selects rex, then T3
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   with $HC_TERMINAL_SOCKET selects hc, then T3	
 persona	T	bin/fm-session-start.sh	upstream	FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" headline 2>/dev/null || true	
 heal	-	bin/fm-session-start.sh	upstream	[ "$READ_ONLY" -eq 1 ] || FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" heal 2>/dev/null || true	
 heal	-	bin/fm-update.sh	upstream	FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" heal --push 2>/dev/null || true	

@@ -56,7 +56,7 @@ The app is local GUI presentation only; detection reads the terminal's core-side
 Nothing here changes the remote `herdr` path.
 
 A `--secondmate` spawn under an auto-detected hc launches on hc like any other kind; see [Secondmates](#secondmates).
-Away-mode supervisor discovery and hc refusal are owned by [Away-mode supervisor backend](configuration.md#away-mode-supervisor-backend-fm_supervisor_backend--fm_supervisor_target).
+Away-mode supervisor discovery is owned by [Away-mode supervisor backend](configuration.md#away-mode-supervisor-backend-fm_supervisor_backend--fm_supervisor_target); see [Away mode](#away-mode) for what hc supplies.
 
 ## Task shape and metadata
 
@@ -138,9 +138,16 @@ hc can prove such an endpoint gone, because a core keeps its terminal records ac
 The proof re-reads the terminal through its recorded session, which starts that session's core when it is stopped, and requires the answering core's `core.id` to equal the recorded `hc_core=`; another core under the same session name (another state root, say) proves nothing, and a record without `hc_core=` refuses.
 A relaunch whose terminal is proven gone creates one fresh terminal in the recorded session, in the recorded worktree, only while that session still reaches the recorded core.
 Creating a task terminal first removes a `finished` terminal carrying the same task and home labels, so a rebind or a secondmate respawn leaves one terminal per task.
+[`bin/fm-crew-state.sh`](../bin/fm-crew-state.sh) reads an unreadable hc task through the same recorded-core recheck, so only the recorded core's answer reads as gone, and another core's answer or a record without `hc_core=` reads unreachable.
 
 Moving an existing task from another backend onto hc is not supported: a relaunch keeps the backend its record names, so a task reaches hc only through a new dispatch.
 A Herdr task's presentation journal and project-group placement have no hc-side owner, which is what a guarded in-place move would need first.
+
+## Away mode
+
+A Firstmate running in an hc terminal, including a Herdr app terminal, can enter away and quiet mode.
+The away daemon injects escalations into that terminal through this adapter: it defers while `hc get` reports the agent working or the visible screen does not prove an empty composer, and a digest counts as delivered only when `hc send --wait` proves the turn or the composer reads empty afterwards.
+When the daemon needs a terminal of its own (`bin/fm-afk-launch.sh start`), it gets a parentless terminal on the captain's core carrying this home's `firstmate.home` label and its own `firstmate.task` label but no `herdr.space`, so the Herdr app never shows it; stop closes it only while it still carries those labels.
 
 ## Limits
 

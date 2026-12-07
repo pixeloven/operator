@@ -1571,7 +1571,7 @@ fi
 # liveness, so a finished-but-pane-closed crew never reaches here. Down here there
 # is no run to consult, so only positive evidence that the target is gone may
 # read as death - a backend that failed to answer is unknown, never death, for
-# the classifier-backed backends (tmux, herdr, rex, and t3code) - and every death-class
+# the classifier-backed backends (tmux, herdr, rex, t3code, and hc) - and every death-class
 # verdict reports unknown rather than trusting a possibly-stale status log as
 # the current state.
 [ -n "$BACKEND_TARGET" ] || emit unknown none "no backend target recorded"
@@ -1602,15 +1602,25 @@ if ! pane_readable "$BACKEND_TARGET"; then
   #   anything else - the cheap probes themselves failed to answer or
   #             contradicted themselves, which is unknown, never death.
   # t3code answers from the server's own session status through the same
-  # contract. Backends with no classifier (orca, zellij, cmux, and paseo all
-  # report unverified, and tern's classifier is not promoted to recovery grade)
-  # keep their historical capture-failure-means-gone reading. The
-  # state-verified capability (fm_backend_capability) names the classifier-backed
-  # backends.
+  # contract. hc answers through the adapter's recorded-core recheck
+  # (fm_backend_hc_endpoint_absence_recheck): hc addresses count per core, so
+  # any reading - gone, dead, or alive - counts only from the core the record
+  # names (hc_core), and a session that now reaches another core, or a record
+  # without hc_core, reads unreachable. Backends with no classifier (orca,
+  # zellij, cmux, and paseo all report unverified, and tern's classifier is not
+  # promoted to recovery grade) keep their historical capture-failure-means-gone
+  # reading. The state-verified capability (fm_backend_capability) names the
+  # classifier-backed backends.
   if ! fm_backend_capable "$TASK_BACKEND" state-verified; then
     emit unknown none "backend target gone: $BACKEND_TARGET"
   fi
-  AGENT_STATE=$(fm_backend_agent_state "$TASK_BACKEND" "$BACKEND_TARGET")
+  if [ "$TASK_BACKEND" = hc ]; then
+    AGENT_STATE=$(fm_backend_source hc \
+      && fm_backend_hc_endpoint_absence_recheck "$BACKEND_TARGET" "$(fm_meta_get "$META" hc_core)") \
+      || AGENT_STATE=unreadable
+  else
+    AGENT_STATE=$(fm_backend_agent_state "$TASK_BACKEND" "$BACKEND_TARGET")
+  fi
   case "$AGENT_STATE" in
     alive)
       ;;
