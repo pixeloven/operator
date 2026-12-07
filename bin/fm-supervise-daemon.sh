@@ -83,10 +83,15 @@
 #                                   under tmux, "<session>:<pane-id>" from
 #                                   $HERDR_PANE_ID under herdr,
 #                                   "<session-uuid>:<block-uuid>" from
-#                                   $REX_BLOCK and its resolved session under rex, or the
+#                                   $REX_BLOCK and its resolved session under rex,
+#                                   "<session>:<terminal-address>" from
+#                                   $HC_SESSION/$HC_TERMINAL_ID under hc (only when
+#                                   $HC_TERMINAL_SOCKET is that session's own core
+#                                   socket), or the
 #                                   home's one live T3 thread - then firstmate:0
 #                                   fallback). Accepts a tmux target, a herdr
-#                                   "<session>:<pane-id>", a rex target, or a T3
+#                                   "<session>:<pane-id>", a rex target, an hc
+#                                   "<session>:<terminal-address>", or a T3
 #                                   thread id; which one it's read as is decided
 #                                   by FM_SUPERVISOR_BACKEND (below),
 #                                   independently.
@@ -94,7 +99,8 @@
 #                                   override; otherwise resolved by
 #                                   bin/fm-supervisor-target-lib.sh - $TMUX_PANE
 #                                   selects tmux, $HERDR_ENV=1 selects herdr,
-#                                   TERM_PROGRAM=rex selects rex, then T3
+#                                   TERM_PROGRAM=rex selects rex, $HC_TERMINAL_ID
+#                                   with $HC_TERMINAL_SOCKET selects hc, then T3
 #                                   discovery behind its explicit-selection gate
 #                                   - falling back to tmux).
 #                                   zellij, orca, cmux, paseo, and tern are not yet

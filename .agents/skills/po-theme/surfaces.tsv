@@ -145,6 +145,15 @@ lib	-	bin/fm-supervise-daemon.sh	upstream	# firstmate:0 fallback. Exporting	# th
 lib	-	bin/fm-supervise-daemon.sh	upstream	elif fm_supervisor_in_hc; then	
 lib	-	bin/fm-supervise-daemon.sh	upstream	target_source="HC_TERMINAL_ID"	
 lib	-	bin/fm-supervise-daemon.sh	upstream	echo "warn: could not auto-discover supervisor pane (no FM_SUPERVISOR_TARGET, TMUX_PANE, HERDR_ENV/HERDR_PANE_ID, Rex block, hc terminal on its session's own core, or single live T3 thread in this home); falling back to '$discovered' - verify this is firstmate's pane" >&2	echo "warn: could not auto-discover supervisor pane (no FM_SUPERVISOR_TARGET, TMUX_PANE, HERDR_ENV/HERDR_PANE_ID, Rex block, or single live T3 thread in this home); falling back to '$discovered' - verify this is firstmate's pane" >&2
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   $REX_BLOCK and its resolved session under rex,	#                                   $REX_BLOCK and its resolved session under rex, or the
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   "<session>:<terminal-address>" from	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   $HC_SESSION/$HC_TERMINAL_ID under hc (only when	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   $HC_TERMINAL_SOCKET is that session's own core	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   socket), or the	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   "<session>:<pane-id>", a rex target, an hc	#                                   "<session>:<pane-id>", a rex target, or a T3
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   "<session>:<terminal-address>", or a T3	
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   TERM_PROGRAM=rex selects rex, $HC_TERMINAL_ID	#                                   TERM_PROGRAM=rex selects rex, then T3
+lib	-	bin/fm-supervise-daemon.sh	upstream	#                                   with $HC_TERMINAL_SOCKET selects hc, then T3	
 persona	T	bin/fm-session-start.sh	upstream	FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" headline 2>/dev/null || true	
 heal	-	bin/fm-session-start.sh	upstream	[ "$READ_ONLY" -eq 1 ] || FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" heal 2>/dev/null || true	
 heal	-	bin/fm-update.sh	upstream	FM_HOME="$FM_HOME" "$SCRIPT_DIR/po-theme.sh" heal --push 2>/dev/null || true	
