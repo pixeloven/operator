@@ -1370,7 +1370,7 @@ The watcher records the recheck in the declaration's existing throttle marker, s
 A first sight, a changed status line, a due declared time, and an open decision still wake.
 Captain-held transfers are not affected.
 A secondmate's unchanged pause takes this quiet recheck without the flag and from its first recheck, because its own home supervises the wait, its declaring status line already woke firstmate, and secondmate liveness owns a dead endpoint; a due declared time and an open decision still wake.
-An undated secondmate pause therefore gets no further parent-side recheck unless that home sets [`config/pause-ceiling`](#pause-ceiling-configpause-ceiling), which marks old pauses overdue.
+An undated secondmate pause therefore gets no further parent-side recheck unless the parent home whose watcher supervises that secondmate sets [`config/pause-ceiling`](#pause-ceiling-configpause-ceiling), which marks old pauses overdue.
 A dead secondmate is still caught by the ordinary secondmate liveness checks.
 
 With the flag absent, every crewmate recheck wakes as before.
