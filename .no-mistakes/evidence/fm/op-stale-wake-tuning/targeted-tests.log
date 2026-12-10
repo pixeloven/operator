@@ -1,0 +1,62 @@
+## test_secondmate_paused_recheck_is_silent
+ok - a declared paused navigator is rechecked on the long cadence without waking the supervisor
+rc=0
+## test_secondmate_paused_recheck_wakes_for_an_open_decision
+ok - a paused navigator with an open decision still re-surfaces on the bounded cadence
+rc=0
+## test_paused_until_wrong_year_is_bounded_by_the_cadence
+ok - a wrong-year declared time cannot silence the watcher beyond the recheck cadence
+rc=0
+## test_pause_ceiling_absent_keeps_old_pauses_on_the_recheck
+ok - without config/pause-ceiling an old pause keeps the plain recheck and opens no decision
+rc=0
+## test_silent_recheck_flag_on_absorbs_unchanged_pause
+ok - with paused-recheck-silent on, an unchanged paused declaration is rechecked without a wake
+rc=0
+## test_silent_recheck_flag_off_still_wakes
+ok - with paused-recheck-silent absent, the unchanged paused recheck still wakes
+rc=0
+## test_silent_recheck_flag_on_wakes_for_an_open_decision
+ok - with paused-recheck-silent on, an open decision still wakes
+rc=0
+## test_silent_recheck_flag_on_wakes_when_the_agent_exited
+ok - with paused-recheck-silent on, a paused recheck for an exited agent still wakes
+rc=0
+## test_watcher_secondmate_busy_steer_waits_for_time_bound
+ok - inbox: a steer is written durably and round-trips byte-exact with a self-describing doorbell
+ok - inbox: a hostile-name doorbell executes as a no-op in bare shells
+ok - inbox: terminal-control inbox names are rejected without typing
+ok - inbox: the ring skips dead or missing endpoints and still rings live or unclassifiable endpoints
+ok - inbox: the ring submits its own stuck doorbell, skips other pending text, and retries a lost Enter once on both paths
+ok - inbox: the stuck-doorbell submit defers only to a native busy the recorded verdict does not overrule
+ok - inbox: the idempotent enqueue dedups an exact re-run onto the same record, handled or not
+ok - inbox: unrelated pending and handled history avoids per-record parsing and comparison
+ok - inbox: prefilter preserves multiline, blank, legacy and delivery-mode exact matching
+ok - inbox: a prefilter error falls back without duplicating an exact retry
+ok - inbox: pending prefilter precedes handled and finds an ack before grep opens the record in both modes
+ok - inbox: idempotent enqueue follows a record concurrently moved to handled
+ok - inbox: the handled mv is the idempotent ack and sequences are never reissued
+not ok - a concurrent inbox write failed
+rc=1
+## test_watcher_secondmate_idle_unacknowledged_steer_escalates
+ok - inbox: a steer is written durably and round-trips byte-exact with a self-describing doorbell
+ok - inbox: a hostile-name doorbell executes as a no-op in bare shells
+ok - inbox: terminal-control inbox names are rejected without typing
+ok - inbox: the ring skips dead or missing endpoints and still rings live or unclassifiable endpoints
+ok - inbox: the ring submits its own stuck doorbell, skips other pending text, and retries a lost Enter once on both paths
+ok - inbox: the stuck-doorbell submit defers only to a native busy the recorded verdict does not overrule
+ok - inbox: the idempotent enqueue dedups an exact re-run onto the same record, handled or not
+ok - inbox: unrelated pending and handled history avoids per-record parsing and comparison
+ok - inbox: prefilter preserves multiline, blank, legacy and delivery-mode exact matching
+ok - inbox: a prefilter error falls back without duplicating an exact retry
+ok - inbox: pending prefilter precedes handled and finds an ack before grep opens the record in both modes
+ok - inbox: idempotent enqueue follows a record concurrently moved to handled
+ok - inbox: the handled mv is the idempotent ack and sequences are never reissued
+not ok - a concurrent inbox write failed
+rc=1
+## test_watcher_secondmate_dead_steer_escalates
+ok - inbox: a steer is written durably and round-trips byte-exact with a self-describing doorbell
+ok - inbox: a hostile-name doorbell executes as a no-op in bare shells
+ok - inbox: terminal-control inbox names are rejected without typing
+ok - inbox: the ring skips dead or missing endpoints and still rings live or unclassifiable endpoints
+Terminated: 15

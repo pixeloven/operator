@@ -1,0 +1,30 @@
+== scenario=due kind=secondmate lab=/var/folders/1c/ft160xld787dzk2t3vdtrx0r0000gp/T//fm-lab.yFm8Hj
+== tmux windows on private lab socket:
+lab:fm-sm1 pane_cmd=sleep
+== watcher run 1 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher exited rc=0 (WAKE delivered to main):
+   | signal: /var/folders/1c/ft160xld787dzk2t3vdtrx0r0000gp/T//fm-lab.yFm8Hj/state/sm1.status
+   (firstmate drained+acked wake queue through 2)
+== watcher run 2 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher exited rc=0 (WAKE delivered to main):
+   | stale: lab:fm-sm1 (paused 555s, awaiting external - the declared clearing time has passed, rechecked on a long cadence not a wedge; confirm the wait cleared)
+   (firstmate drained+acked wake queue through 3)
+== watcher run 3 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher still blocking after 25s (no wake to main)
+   (firstmate drained+acked wake queue through 0)
+== watcher run 4 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher still blocking after 25s (no wake to main)
+   (firstmate drained+acked wake queue through 0)
+== state/.watch-triage.log (sm1 lines):
+   | [2026-12-10T10:25:52-0800] absorbed stale (paused, declared time reached, age 580s): lab:fm-sm1
+   | [2026-12-10T10:25:57-0800] absorbed stale (paused, declared time reached, age 584s): lab:fm-sm1
+   | [2026-12-10T10:26:07-0800] absorbed stale (paused, declared time reached, age 592s): lab:fm-sm1
+   | [2026-12-10T10:26:33-0800] absorbed stale (paused, declared time reached, age 621s): lab:fm-sm1
+   | [2026-12-10T10:26:36-0800] absorbed stale (paused, declared time reached, age 624s): lab:fm-sm1
+   | [2026-12-10T10:26:40-0800] absorbed stale (paused, declared time reached, age 628s): lab:fm-sm1
+   | [2026-12-10T10:26:44-0800] absorbed stale (paused, declared time reached, age 632s): lab:fm-sm1
+   | [2026-12-10T10:26:48-0800] absorbed stale (paused, declared time reached, age 636s): lab:fm-sm1
+   | [2026-12-10T10:26:52-0800] absorbed stale (paused, declared time reached, age 640s): lab:fm-sm1
+== state/.wake-queue:
+== paused-resurfaced marker:
+   (none)

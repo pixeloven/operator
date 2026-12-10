@@ -1,0 +1,29 @@
+== scenario=decision kind=secondmate lab=/var/folders/1c/ft160xld787dzk2t3vdtrx0r0000gp/T//fm-lab.17S99D
+== tmux windows on private lab socket:
+lab:fm-sm1 pane_cmd=sleep
+== watcher run 1 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher exited rc=0 (WAKE delivered to main):
+   | signal: /var/folders/1c/ft160xld787dzk2t3vdtrx0r0000gp/T//fm-lab.17S99D/state/sm1.status
+   (firstmate drained+acked wake queue through 2)
+== watcher run 2 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher exited rc=0 (WAKE delivered to main):
+   | stale: lab:fm-sm1 (paused 543s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+   (firstmate drained+acked wake queue through 3)
+== watcher run 3 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher still blocking after 25s (no wake to main)
+   (firstmate drained+acked wake queue through 0)
+== watcher run 4 (FM_PAUSE_RESURFACE_SECS=240, POLL=1, bounded 25s)
+-> watcher still blocking after 25s (no wake to main)
+   (firstmate drained+acked wake queue through 0)
+== state/.watch-triage.log (sm1 lines):
+   | [2026-12-10T10:06:35-0800] absorbed stale (paused, awaiting external, age 575s): lab:fm-sm1
+   | [2026-12-10T10:06:39-0800] absorbed stale (paused, awaiting external, age 580s): lab:fm-sm1
+   | [2026-12-10T10:06:44-0800] absorbed stale (paused, awaiting external, age 585s): lab:fm-sm1
+   | [2026-12-10T10:07:06-0800] absorbed stale (paused, awaiting external, age 607s): lab:fm-sm1
+   | [2026-12-10T10:07:11-0800] absorbed stale (paused, awaiting external, age 612s): lab:fm-sm1
+   | [2026-12-10T10:07:16-0800] absorbed stale (paused, awaiting external, age 616s): lab:fm-sm1
+   | [2026-12-10T10:07:20-0800] absorbed stale (paused, awaiting external, age 621s): lab:fm-sm1
+   | [2026-12-10T10:07:24-0800] absorbed stale (paused, awaiting external, age 625s): lab:fm-sm1
+== state/.wake-queue:
+== paused-resurfaced marker:
+   (none)
