@@ -1,0 +1,9 @@
+{
+  "switchModelsOnFlag": false,
+  "hookEvents": [
+    "SessionEnd",
+    "Stop",
+    "StopFailure",
+    "UserPromptSubmit"
+  ]
+}

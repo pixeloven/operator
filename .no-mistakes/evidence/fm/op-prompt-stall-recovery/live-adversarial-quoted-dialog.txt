@@ -1,0 +1,37 @@
+## real Claude worker quoting the Model switch dialog text above its live composer
+busy record: v1 gen=g1796866218.6207.31465 seq=7 state=idle source=claude-hook event=stop ts=1796866815
+pane:
+  Read 1 file (ctrl+o to expand)
+⏺ ⏺ Opus 5.5's safeguards stopped the response above · continuing once with that noted
+  ──────────────────────────────────────────────────────────────────────────
+   ☐ Model switch
+  │ Opus 5.5's safeguards flagged this session. You may be seeing this for the first time: Opus 5.5 is more capable and has stronger
+  safeguards as a result, which can sometimes
+  │ flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Switch to Opus 4.8
+  and keep going whenever this happens?
+  │ You can change this later in /config.
+  ❯ 1. Switch automatically
+       Continue on Opus 4.8 now, and switch without asking from now on
+    2. Stay on Opus 5.5
+       Stop here without switching, and ask me each time a message is flagged
+    3. Type something.
+  ──────────────────────────────────────────────────────────────────────────
+    4. Chat about this
+  Enter to select · ↑/↓ to navigate · Esc to cancel
+✻ Baked for 5s · done 5:40 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)
+fm_busy_classify: idle claude-hook
+fm_composer_blocking_dialog: none
+fm-crew-state: state: done · source: status-log · README.md is only the heading '# lab'; report written
+## fm-send to the real worker with the quoted dialog on screen
+     004.msg
+  ⎿  Allowed by auto mode
+⏺ OK
+✻ Cooked for 8s · done 5:41 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

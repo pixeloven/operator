@@ -1,0 +1,2 @@
+after: state: unknown · source: pane · harness state unavailable (unknown parked-dialog)
+before: state: done · source: status-log · README.md is only the heading '# lab'; report written

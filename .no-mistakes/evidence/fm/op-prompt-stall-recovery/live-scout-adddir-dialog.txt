@@ -1,0 +1,24 @@
+FTzlHt'
+
+labproj  HEAD
+❯ export FM_HOME='/private/var/folders/1c/ft160xld787dzk2t3vdtrx0r0000gp/T/fm-la
+b.FTzlHt'
+
+labproj  HEAD
+❯ . '/tmp/fm-ms-scout+26560a4934f5b7ea83e964029b338f069214068483b83c3fcbdf8ce00d
+ca6f19/launch.s1796866219.99597.23963.sh'
+
+────────────────────────────────────────────────────────────────────────────────
+ Adding a new directory:
+ /private/var/folders/1c/ft160xld787dzk2t3vdtrx0r0000gp/T/fm-lab.FTzlHt/state/o
+ perational-inbox
+ This session hasn't worked here before. Is this a directory you created or one
+ you trust?
+ Claude Code'll be able to read, edit, and execute files here. Its skills,
+ commands, and agents load and can run commands, and so can the git settings of
+ its repository. Your answer holds for this session.
+ Security guide
+ ❯ No, exit
+   Yes, add it
+ enter to confirm · esc to exit
+
