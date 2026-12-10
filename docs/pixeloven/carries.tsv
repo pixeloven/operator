@@ -202,3 +202,8 @@ path	bin/fm-backend.sh	ADR-0044	sync	-	hc away mode and crew-state classificatio
 path	tests/fm-backend.test.sh	ADR-0044	sync	-	hc away mode and crew-state classification
 path	bin/fm-hc-lab.sh	fix	sync	-	a lab gives hc a private XDG_RUNTIME_DIR, so inside a container that shares the host runtime dir its core is not started as a host systemd unit that cannot exec the container login shell
 path	tests/fm-hc-lab.test.sh	fix	sync	-	regression case for the lab private runtime dir in bin/fm-hc-lab.sh
+path	bin/fm-busy-lib.sh	fix	sync	-	a Claude screen parked at the model-switch or external-imports dialog, footer on the last row, classifies as unknown parked-dialog even after the busy record left fm-spawn
+path	bin/fm-composer-lib.sh	fix	sync	-	the Claude model-switch dialog is a blocking dialog, so steering and fm-control exit or relaunch refuse instead of typing into it
+path	tests/fm-busy-adapter-wiring.test.sh	fix	sync	-	regression cases for the Claude model-switch and external-imports parked-dialog classification in bin/fm-busy-lib.sh
+path	tests/fm-busy-state.test.sh	fix	sync	-	regression cases for the Claude model-switch and external-imports parked-dialog classification in bin/fm-busy-lib.sh
+path	tests/fm-composer-lib.test.sh	fix	sync	-	regression cases for refusing to steer into the Claude model-switch dialog in bin/fm-composer-lib.sh
