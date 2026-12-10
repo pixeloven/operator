@@ -1360,6 +1360,9 @@ test_paused_until_near_future_is_quiet_before_the_cadence() {
 test_paused_until_wrong_year_is_bounded_by_the_cadence() {
   local dir state
   dir=$(paused_until_fixture until-wrong-year "$(( $(date +%s) + 31536000 ))" 300); state="$dir/state"
+  # A crewmate: a navigator takes the silent recheck for a pause with no usable
+  # declared time (test_secondmate_paused_recheck_is_silent).
+  printf 'window=test:fm-until\nkind=ship\n' > "$state/until.meta"
   until_watch "$dir" 240
   wait_for_exit "$UNTIL_PID" 100 \
     || { reap "$UNTIL_PID"; fail "a wrong-year declared time silenced the wait beyond the recheck cadence"; }
@@ -1465,6 +1468,9 @@ test_confirmed_park_record_keeps_an_overdue_declared_wait_quiet() {
 test_pause_ceiling_absent_keeps_old_pauses_on_the_recheck() {
   local dir state statusf before
   dir=$(paused_until_fixture pause-ceiling-absent "" 90000); state="$dir/state"; statusf="$state/until.status"
+  # A crewmate: an undated navigator pause is not rechecked without the ceiling
+  # (test_secondmate_paused_recheck_is_silent).
+  printf 'window=test:fm-until\nkind=ship\n' > "$state/until.meta"
   printf 'paused: waiting for an external dependency\n' > "$statusf"
   set_mtime "$(( $(date +%s) - 90000 ))" "$statusf"
   before=$(cat "$statusf")
