@@ -22,7 +22,9 @@ Claude gates a folder it has never seen behind an interactive workspace-trust di
 `--dangerously-skip-permissions` does not cover that gate: `claude --help` records that the dialog is skipped only in non-interactive mode, through `-p` or a non-TTY stdout, while Firstmate's pane-backed and T3 provider sessions are interactive.
 Every Claude spawn therefore pre-registers its launch directory before launch, and the dialog does not appear: the task worktree for a ship or scout, and the home itself for a `--secondmate` spawn, in either seeded shape (a leased worktree or a standalone clone).
 
-A second, separate dialog - "Allow external CLAUDE.md file imports?" - renders whenever a loaded CLAUDE.md chain reaches outside the project tree, which every crewmate's does through the captain's own `~/.claude/CLAUDE.md` importing `~/.claude/RTK.md`.
+A second, separate dialog - "Allow external CLAUDE.md file imports?" - renders when a loaded CLAUDE.md chain reaches outside the project tree; on 2026-11-02, after a reboot, Herdr resumed two workers' sessions in their primary clones and both sat on it, because the clones' instruction chain imported this repository's `AGENTS.md`.
+Its observed shape is the heading, one explanatory line, `❯ No, disable external imports`, `Yes, allow external imports`, and the footer `Enter to confirm · Esc to cancel`.
+On Claude Code 2.1.341 it did not render in any shape a 2026-12-09 lab tried: a primary clone nested in a home whose `CLAUDE.md` is `@AGENTS.md`, a project `CLAUDE.md` importing `@../../AGENTS.md`, each with and without bypass mode and an initial prompt, all reached the composer directly.
 `--setting-sources project,local`, which only `../../../bin/fm-live-lab.sh` passes (an `fm-spawn.sh` worker loads the user settings too), does not suppress it either, and it gates the session exactly like the trust dialog: cursor on "No, disable external imports", no way to move the selection from firstmate's steering plane.
 
 `../../../bin/fm-claude-trust.sh` records `hasTrustDialogAccepted` for both the worktree and its primary checkout in `${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json`, where a home's worker account pin or the declared account a spawn names decides `CLAUDE_CONFIG_DIR` (`../../../docs/configuration.md` "Worker account pin"), for a ship or scout spawn; a secondmate spawn registers only its own home entry, since a secondmate home has no separate primary-checkout entry to carry import consent forward from.
@@ -46,6 +48,32 @@ Firstmate cannot move a selection with Enter, Escape, and C-c alone, so it canno
 Inspect the session to identify which dialog is on screen, and report it rather than answering it.
 A launch under `config/claude-permission-mode=auto` never meets the bypass confirmation, because it does not request bypass mode: on 2.1.269 `claude --permission-mode auto` reached the composer directly with the footer `⏵⏵ auto mode on (shift+tab to cycle)`, so a captain who refuses the bypass dialog selects `auto` there instead of accepting it.
 The workspace-trust dialog is unaffected by the permission mode and still needs the pre-registration above.
+
+## Safeguards model switch
+
+When safeguards flag a message in a signed-in interactive session whose settings leave `switchModelsOnFlag` unset, Claude Code parks the turn on a "Model switch" dialog, observed on 2.1.334 on 2026-12-02:
+
+```text
+ ☐ Model switch
+│ Opus 5.5's safeguards flagged this session. ... Switch to Opus 4.8 and keep going whenever this happens?
+│ You can change this later in /config.
+❯ 1. Switch automatically
+     Continue on Opus 4.8 now, and switch without asking from now on
+  2. Stay on Opus 5.5
+     Stop here without switching, and ask me each time a message is flagged
+  3. Type something.
+  4. Chat about this
+Enter to select · ↑/↓ to navigate · Esc to cancel
+```
+
+The highlighted option moves the worker to another model for good, the third takes typed text as the answer, and Firstmate never chooses a model other than the one requested, so it cannot answer the dialog at all.
+`../../../../../bin/fm-spawn.sh` therefore writes `"switchModelsOnFlag": false` into the settings file every Claude worker session reads: a ship or scout worktree's `.claude/settings.local.json`, which also covers a relaunch and a resume started without the launch's flags, and a secondmate's `--settings` file.
+On 2.1.341 `/config` shows that key's row, "Switch models when a message is flagged", as `Not asked yet` when unset, `Ask each time` when `false`, and `Switch automatically` when `true`; with `false` a flagged turn pauses on the requested model instead of opening the dialog.
+An API-key session never showed the dialog in a 2026-12-09 lab: a flag printed `Opus 5.5's safeguards stopped the response above · continuing once with that noted`, then an `API Error: ... safeguards flagged this message` line suggesting `/model`, and the composer returned.
+
+A pane parked on this dialog or the external-imports dialog classifies `unknown parked-dialog` in `../../../../../bin/fm-busy-lib.sh` even when its busy record has moved on, so supervision surfaces it instead of reading the worker busy or idle.
+`../../../../../bin/fm-composer-lib.sh` names the model switch as a blocking dialog, so steering and `fm-control.sh` exit or relaunch refuse rather than type into it.
+Never answer it with a key or text; report the flagged work and let a person decide in the pane.
 
 ## Composer ghost
 

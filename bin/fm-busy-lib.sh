@@ -63,7 +63,7 @@
 #   endpoint-gone, herdr-native, rex-native, t3code-native, tern-native, grok-regex, rovo-regex, agy-regex, muse-session-log,
 #   cursor-transcript, missing, malformed, gen-mismatch, source-mismatch,
 #   kimi-unverified, codex-unverified, capture-failed, no-target,
-#   launch-prompt, launch-auth
+#   launch-prompt, launch-auth, parked-dialog
 #
 # Classification (fm_busy_classify): busy | idle | unknown | dead, always
 # with the producing source as the second token. Precedence:
@@ -84,6 +84,11 @@
 #      before agent_start likewise reads unknown launch-auth. Neither rule
 #      changes a real hook verdict: a record that has advanced past fm-spawn
 #      is never reclassified this way, however its rendered tail looks.
+#      The one exception is a Claude record whose captured screen ENDS on a
+#      recognized Claude dialog (fm_busy_claude_parked_dialog_tail): that
+#      classifies unknown parked-dialog, so a resumed session parked on a
+#      startup dialog, or a turn parked on the safeguards model-switch
+#      dialog, surfaces instead of reading as an ordinary idle or busy turn.
 #   5. no record at all: a native busy verdict from herdr, rex, or tern is trusted as busy
 #      (generation state is sufficient for busy, not for idle), then the
 #      muse session-log and cursor transcript pull sources, then the
@@ -1050,6 +1055,38 @@ fm_busy_claude_launch_prompt_tail() {
     && printf '%s' "$buf" | grep -qiE 'No, disable external imports|Yes, allow external imports'
 }
 
+# fm_busy_claude_model_switch_tail: Claude's safeguards "Model switch"
+# dialog, which a turn hits mid-session the first time safeguards flag a
+# message while switchModelsOnFlag is unset (fm-spawn sets it false, so this
+# is the backstop). Its heading is paired with both of its own option labels;
+# the captured shape is in
+# .agents/skills/harness-adapters/references/harness/claude.md "Safeguards
+# model switch".
+fm_busy_claude_model_switch_tail() {
+  local buf
+  buf=$(cat)
+  printf '%s' "$buf" | grep -qiE "${FM_BUSY_CLAUDE_MODEL_SWITCH_PROMPT_REGEX:-Model switch}" \
+    && printf '%s' "$buf" | grep -qiE 'Switch automatically' \
+    && printf '%s' "$buf" | grep -qiE 'Stay on '
+}
+
+# fm_busy_claude_parked_dialog_tail: a Claude screen parked on one of the
+# dialogs above at ANY point in a session, not only at launch. Dialog text
+# alone cannot decide this once a session is running, because a worker can
+# print the same strings (a firstmate-repo worker quotes them in tests and
+# docs), so the screen must also END on a Claude dialog's own key-hint footer
+# ("Enter to confirm · Esc to cancel", "Enter to select · ↑/↓ to navigate ·
+# Esc to cancel"): a dialog replaces the composer, while ordinary output
+# always has the composer and its status row below it.
+fm_busy_claude_parked_dialog_tail() {
+  local buf last
+  buf=$(cat)
+  last=$(printf '%s\n' "$buf" | grep -v '^[[:space:]]*$' | tail -1)
+  printf '%s' "$last" | grep -qiE 'enter to (confirm|select).*esc to cancel' || return 1
+  printf '%s' "$buf" | fm_busy_claude_launch_prompt_tail && return 0
+  printf '%s' "$buf" | fm_busy_claude_model_switch_tail
+}
+
 # fm_busy_pi_launch_prompt_tail: Pi's project-trust dialog. Live-verified on
 # pi 0.86.1 (2026-09-22) in a fresh untrusted worktree carrying a project-local
 # .pi/extensions/ file (the shape a real ship/scout spawn always launches
@@ -1198,6 +1235,9 @@ fm_busy_classify() {  # <backend> <target> <harness> <id> <state-dir> [tail40] [
       elif [ "$r_state" = busy ] && [ "$r_source" = fm-spawn ] && [ -n "$tail40" ] \
         && case "$harness" in pi|pi-signed) fm_busy_pi_launch_auth_tail "$tail40" ;; *) false ;; esac; then
         printf 'unknown launch-auth'
+      elif [ -n "$tail40" ] \
+        && case "$harness" in claude*) printf '%s' "$tail40" | fm_busy_claude_parked_dialog_tail ;; *) false ;; esac; then
+        printf 'unknown parked-dialog'
       else
         printf '%s %s' "$r_state" "$r_source"
       fi

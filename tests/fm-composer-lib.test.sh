@@ -1880,6 +1880,52 @@ test_background_exit_picker_stays_pending_and_blocks_retry() {
   pass "the Claude background-task exit picker stays pending and receives no confirming Enter"
 }
 
+# Claude Code 2.1.334's safeguards model switch, as a worker pane showed it on
+# 2026-12-02. Its third option takes typed text, so a steer would become the
+# answer, and its highlighted first option moves the worker to another model.
+model_switch_screen() {
+  cat <<'EOF'
+⏺ Opus 5.5's safeguards stopped the response above · continuing once with that noted
+──────────────────────────────────────────────────────────────────────────
+ ☐ Model switch
+
+│ Opus 5.5's safeguards flagged this session. Switch to Opus 4.8 and keep going whenever this happens?
+│ You can change this later in /config.
+
+❯ 1. Switch automatically
+     Continue on Opus 4.8 now, and switch without asking from now on
+  2. Stay on Opus 5.5
+     Stop here without switching, and ask me each time a message is flagged
+  3. Type something.
+──────────────────────────────────────────────────────────────────────────
+  4. Chat about this
+
+Enter to select · ↑/↓ to navigate · Esc to cancel
+EOF
+}
+
+test_model_switch_dialog_blocks_text_and_enter() {
+  local screen out rc sink
+  screen=$(model_switch_screen)
+  out=$(fm_composer_blocking_dialog "$screen"); rc=$?
+  [ "$rc" -eq 0 ] || fail "the recorded model switch should match"
+  [ "$out" = 'Claude safeguards model switch' ] || fail "dialog name was '$out'"
+  out=$(fm_composer_blocking_dialog "$(printf '%s\n' "$screen" '' '')"); rc=$?
+  [ "$rc" -eq 0 ] || fail "blank rows below the footer should still match"
+  out=$(fm_composer_blocking_dialog "$(printf '%s\n' "$screen" '' '╭──────────────╮' '│ > next steer │' '╰──────────────╯')"); rc=$?
+  [ "$rc" -eq 1 ] || fail "the dialog text quoted above a composer must not match"
+  out=$(fm_composer_blocking_dialog "$(printf '%s\n' "$screen" | grep -v 'Stay on')"); rc=$?
+  [ "$rc" -eq 1 ] || fail "a screen without the stay option must not match"
+  sink=$(mktemp)
+  FM_COMPOSER_DIALOG_SINK=$sink
+  out=$(fm_composer_classify_screen 'styled=1' "$screen")
+  [ "$out" = pending ] || fail "the model switch should stay pending, got '$out'"
+  [ "$(cat "$sink")" = 'Claude safeguards model switch' ] || fail "classify should note the dialog, got '$(cat "$sink")'"
+  unset FM_COMPOSER_DIALOG_SINK
+  rm -f "$sink"
+  pass "the Claude safeguards model switch is a blocking dialog that text and Enter never answer"
+}
+
 # The picker's own text, shown the way a worker pane shows it when it prints
 # this repository's diff, verification note, or a test fixture: quoted above a
 # normal composer. No picker is open, so the next Enter confirms nothing.
@@ -2019,6 +2065,7 @@ test_codex_hook_screens_hide_the_composer() {
 }
 
 test_background_exit_picker_stays_pending_and_blocks_retry
+test_model_switch_dialog_blocks_text_and_enter
 test_codex_hook_screens_hide_the_composer
 test_dialog_heading_and_footer_must_be_the_recorded_lines
 test_dialog_classification_without_a_sink

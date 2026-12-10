@@ -520,6 +520,84 @@ test_launch_prompt_never_reclassifies_an_advanced_record() {
   pass "the launch-prompt backstop only ever touches the untouched fm-spawn seed"
 }
 
+# --- parked Claude dialogs after the record advanced (a resumed session, or a
+# turn parked mid-session, must surface instead of reading idle or busy) -----
+
+# The worker screen captured on 2026-12-02 (Claude Code 2.1.334) while a turn
+# sat on the safeguards model-switch dialog, trimmed to its bottom rows.
+claude_model_switch_screen() {
+  cat <<'EOF'
+⏺ Opus 5.5's safeguards stopped the response above · continuing once with that noted
+──────────────────────────────────────────────────────────────────────────
+ ☐ Model switch
+
+│ Opus 5.5's safeguards flagged this session. You may be seeing this for the first time: Opus 5.5 is more capable and has stronger safeguards as a result, which can sometimes
+│ flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Switch to Opus 4.8 and keep going whenever this happens?
+│ You can change this later in /config.
+
+❯ 1. Switch automatically
+     Continue on Opus 4.8 now, and switch without asking from now on
+  2. Stay on Opus 5.5
+     Stop here without switching, and ask me each time a message is flagged
+  3. Type something.
+──────────────────────────────────────────────────────────────────────────
+  4. Chat about this
+
+Enter to select · ↑/↓ to navigate · Esc to cancel
+EOF
+}
+
+test_parked_dialog_model_switch_mid_turn() {
+  local state gen out
+  state=$(new_state_dir parked-model-switch)
+  gen=$("$EV" arm "$state" t1)
+  "$EV" apply "$state" t1 busy --gen "$gen" --source claude-hook --event user-prompt-submit
+  out=$(fm_busy_classify tmux w1 claude t1 "$state" "$(claude_model_switch_screen)")
+  [ "$out" = "unknown parked-dialog" ] \
+    || fail "a turn parked on Claude's safeguards model-switch dialog must classify unknown parked-dialog, got '$out'"
+  pass "a Claude turn parked on the safeguards model-switch dialog surfaces instead of reading busy"
+}
+
+test_parked_dialog_imports_on_resume() {
+  local state gen out
+  state=$(new_state_dir parked-imports-resume)
+  gen=$("$EV" arm "$state" t1)
+  "$EV" apply "$state" t1 busy --gen "$gen" --source claude-hook --event user-prompt-submit
+  "$EV" apply "$state" t1 idle --gen "$gen" --source claude-hook --event stop
+  # The session a restart resumed reopened on the external-imports dialog, so
+  # its record still holds the pre-restart idle close.
+  out=$(fm_busy_classify tmux w1 claude t1 "$state" 'Allow external CLAUDE.md file imports?
+This project'"'"'s CLAUDE.md or .claude/rules imports files outside the current working directory. Never allow this for third-party repositories.
+❯ No, disable external imports
+  Yes, allow external imports
+Enter to confirm · Esc to cancel')
+  [ "$out" = "unknown parked-dialog" ] \
+    || fail "a resumed Claude session parked on the external-imports dialog must classify unknown parked-dialog, got '$out'"
+  pass "a resumed Claude session parked on the external-imports dialog surfaces instead of reading idle"
+}
+
+test_parked_dialog_needs_the_dialog_at_the_bottom() {
+  local state gen out
+  state=$(new_state_dir parked-quoted)
+  gen=$("$EV" arm "$state" t1)
+  "$EV" apply "$state" t1 busy --gen "$gen" --source claude-hook --event user-prompt-submit
+  # A worker printing the dialog (a test fixture, a doc, a capture) still has
+  # its composer and status row below it, so its hook verdict stands.
+  out=$(fm_busy_classify tmux w1 claude t1 "$state" "$(claude_model_switch_screen)
+⏺ Recorded the dialog shape above.
+────────────────────────────────────────
+❯
+────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)")
+  [ "$out" = "busy claude-hook" ] \
+    || fail "dialog text quoted above a live composer must keep the hook verdict, got '$out'"
+  out=$(fm_busy_classify tmux w1 opencode t1 "$state" "$(claude_model_switch_screen)")
+  case "$out" in
+    *parked-dialog) fail "only a Claude screen can classify parked-dialog, got '$out' for opencode" ;;
+  esac
+  pass "a parked-dialog verdict needs the Claude dialog to end the screen"
+}
+
 test_launch_prompt_requires_a_captured_tail() {
   local state out
   state=$(new_state_dir launch-prompt-no-tail)
@@ -847,6 +925,9 @@ test_launch_prompt_never_shortens_a_working_launch
 test_launch_prompt_scoped_to_armed_harnesses
 test_launch_prompt_never_reclassifies_an_advanced_record
 test_launch_prompt_requires_a_captured_tail
+test_parked_dialog_model_switch_mid_turn
+test_parked_dialog_imports_on_resume
+test_parked_dialog_needs_the_dialog_at_the_bottom
 test_grok_regex_isolated
 test_codex_unverified_gate
 test_kimi_unverified_gate
