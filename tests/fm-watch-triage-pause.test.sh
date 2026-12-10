@@ -827,34 +827,64 @@ test_reheld_captain_call_starts_its_own_resurface_window() {
 }
 
 
-test_secondmate_paused_resurfaces_in_normal_mode() {
-  local dir state fakebin out capture_file statusf window key pane_hash sig pid back
-  dir=$(make_case secondmate-paused-resurface); state="$dir/state"; fakebin="$dir/fakebin"
-  out="$dir/watch.out"; capture_file="$dir/pane.txt"; statusf="$state/secondmate-held.status"
-  window="test:fm-secondmate-held"
-  printf 'idle awaiting external\n' > "$capture_file"
+# A navigator's declared pause is supervised by its own home: its declaring
+# status line already woke firstmate, and secondmate liveness owns a dead
+# endpoint. The long-cadence recheck of an unchanged pause is therefore silent
+# with no config flag, from its first recheck, while the throttle marker still
+# advances. An open decision on that pause still wakes.
+secondmate_paused_case() {  # <name> <status-body> -> dir
+  local dir state statusf window key back
+  dir=$(make_case "$1"); state="$dir/state"
+  statusf="$state/secondmate-held.status"; window="test:fm-secondmate-held"
+  printf 'idle awaiting external\n' > "$dir/pane.txt"
   printf 'window=%s\nkind=secondmate\n' "$window" > "$state/secondmate-held.meta"
-  printf 'paused: awaiting the upstream release\nThe release window opens tomorrow.\n\n' > "$statusf"
+  printf '%s\n' "$2" > "$statusf"
   back=$(( $(date +%s) - 500 ))
   if [ "$(uname)" = Darwin ]; then touch -mt "$(date -r "$back" '+%Y%m%d%H%M.%S')" "$statusf"
   else touch -m -d "@$back" "$statusf"; fi
-  sig=$(seen_sig "$statusf"); printf '%s' "$sig" > "$state/.seen-secondmate-held_status"
+  printf '%s' "$(seen_sig "$statusf")" > "$state/.seen-secondmate-held_status"
   key=$(watch_window_key "$window")
-  pane_hash=$(hash_text "idle awaiting external")
-  printf '%s' "$pane_hash" > "$state/.hash-$key"
+  printf '%s' "$(hash_text "idle awaiting external")" > "$state/.hash-$key"
   printf '1\n' > "$state/.count-$key"
-  export FM_FAKE_CREW_STATE='state: paused · source: status-log · awaiting the upstream release'
-  PATH="$fakebin:$PATH" FM_FAKE_TMUX_WINDOW="$window" FM_FAKE_TMUX_CAPTURE="$capture_file" \
-    FM_STATE_OVERRIDE="$state" FM_CREW_STATE_BIN="$fakebin/fm-crew-state.sh" FM_PAUSE_RESURFACE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
-    FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$out" &
-  pid=$!
-  wait_for_exit "$pid" 100 || fail "watcher did not re-surface a paused secondmate"
-  grep -F "stale: $window" "$out" >/dev/null || fail "paused secondmate did not emit a stale recheck"
-  grep -F "awaiting external" "$out" >/dev/null || fail "paused secondmate recheck omitted its external-wait reason"
-  grep -F "awaiting the captain" "$out" >/dev/null && fail "paused secondmate recheck named the captain instead of its external dependency"
-  grep -F "possible wedge" "$out" >/dev/null && fail "paused secondmate was mislabeled a wedge"
-  unset FM_FAKE_CREW_STATE
-  pass "a declared paused secondmate re-surfaces on the bounded normal-mode cadence"
+  printf '%s\n' "$dir"
+}
+
+secondmate_paused_watch() {  # <dir> -> pid in SECONDMATE_PAUSED_PID
+  local dir=$1
+  PATH="$dir/fakebin:$PATH" FM_FAKE_TMUX_WINDOW=test:fm-secondmate-held FM_FAKE_TMUX_CAPTURE="$dir/pane.txt" \
+    FM_FAKE_CREW_STATE='state: paused · source: status-log · awaiting the upstream release' \
+    FM_STATE_OVERRIDE="$dir/state" FM_CONFIG_OVERRIDE="$dir/config" FM_CREW_STATE_BIN="$dir/fakebin/fm-crew-state.sh" \
+    FM_PAUSE_RESURFACE_SECS=240 FM_POLL=1 FM_SIGNAL_GRACE=1 \
+    FM_CHECK_INTERVAL=999999 FM_HEARTBEAT=999999 "$WATCH" > "$dir/watch.out" 2>&1 &
+  SECONDMATE_PAUSED_PID=$!
+}
+
+test_secondmate_paused_recheck_is_silent() {
+  local dir state key
+  dir=$(secondmate_paused_case secondmate-paused-silent "$(printf 'paused: awaiting the upstream release\nThe release window opens tomorrow.\n')")
+  state="$dir/state"; key=$(watch_window_key test:fm-secondmate-held)
+  [ ! -e "$dir/config/paused-recheck-silent" ] || fail "fixture must not arm config/paused-recheck-silent"
+  secondmate_paused_watch "$dir"
+  if ! wait_poll_cycle "$state" "$SECONDMATE_PAUSED_PID" || ! wait_poll_cycle "$state" "$SECONDMATE_PAUSED_PID"; then
+    reap "$SECONDMATE_PAUSED_PID"; fail "a declared paused navigator woke the supervisor on its recheck: $(cat "$dir/watch.out")"
+  fi
+  reap "$SECONDMATE_PAUSED_PID"
+  [ ! -s "$state/.wake-queue" ] || fail "a declared paused navigator queued a wake: $(cat "$state/.wake-queue")"
+  [ -e "$state/.paused-resurfaced-$key" ] || fail "the silent navigator recheck did not advance its throttle marker"
+  grep -F 'rechecked without a wake' "$state/.watch-triage.log" >/dev/null || fail "the silent navigator recheck was not logged"
+  pass "a declared paused navigator is rechecked on the long cadence without waking the supervisor"
+}
+
+test_secondmate_paused_recheck_wakes_for_an_open_decision() {
+  local dir body
+  body=$(printf 'needs-decision [at=%s] [key=open-q]: which option\npaused: awaiting the upstream release' "$(date +%s)")
+  dir=$(secondmate_paused_case secondmate-paused-open-decision "$body")
+  secondmate_paused_watch "$dir"
+  wait_for_exit "$SECONDMATE_PAUSED_PID" 100 || fail "a paused navigator with an open decision did not re-surface"
+  grep -F "stale: test:fm-secondmate-held" "$dir/watch.out" >/dev/null || fail "the open-decision navigator recheck was not printed: $(cat "$dir/watch.out")"
+  grep -F "awaiting external" "$dir/watch.out" >/dev/null || fail "the navigator recheck omitted its external-wait reason"
+  grep -F "possible wedge" "$dir/watch.out" >/dev/null && fail "the paused navigator was mislabeled a wedge"
+  pass "a paused navigator with an open decision still re-surfaces on the bounded cadence"
 }
 
 # A captain hold is the other declared wait, but unlike paused: it has no
@@ -1669,12 +1699,19 @@ test_undated_pause_overdue_bound() {
 
 # Opt-in config/paused-recheck-silent: an unchanged paused declaration that was
 # already surfaced once is rechecked without a wake; first sight, a changed
-# declaration, a due declared time, and an open decision still wake.
+# declaration, a due declared time, and an open decision still wake. The fixture
+# is a live crewmate whose current state reads paused, because a navigator takes
+# the silent recheck without the flag (test_secondmate_paused_recheck_is_silent).
+silent_until_watch() {  # <dir> <cadence> -> pid in UNTIL_PID
+  UNTIL_CREW_STATE='state: paused · source: status-log · rate limit resets' \
+    UNTIL_AGENT_CMD=${FM_FAKE_TMUX_CURRENT_COMMAND:-grok} until_watch "$@"
+}
+
 silent_recheck_fixture() {  # <name> <until-epoch> <status-age-secs> -> dir
   local dir state window key
   dir=$(make_case "$1"); state="$dir/state"; window="test:fm-until"
   printf 'idle, waiting for the reset\n' > "$dir/pane.txt"
-  printf 'window=%s\nkind=secondmate\n' "$window" > "$state/until.meta"
+  printf 'window=%s\nkind=ship\nharness=grok\nbackend=tmux\n' "$window" > "$state/until.meta"
   printf 'paused: rate limit resets, until %s, then resuming\n' "$(iso_utc_at "$2")" > "$state/until.status"
   set_mtime "$(( $(date +%s) - $3 ))" "$state/until.status"
   printf '%s' "$(seen_sig "$state/until.status")" > "$state/.seen-until_status"
@@ -1693,7 +1730,7 @@ silent_recheck_case() {  # <name> <flag:on|off> <status-body> -> dir; leaves the
   printf '%s' "$(seen_sig "$state/until.status")" > "$state/.seen-until_status"
   mkdir -p "$dir/config"
   [ "$flag" = on ] && : > "$dir/config/paused-recheck-silent"
-  until_watch "$dir" 240
+  silent_until_watch "$dir" 240
   wait_for_exit "$UNTIL_PID" 100 || { reap "$UNTIL_PID"; fail "first sight of a declared pause did not wake ($name): $(cat "$dir/watch.out")"; }
   ack_stopped_cycle "$state" || fail "could not acknowledge the first-sight wake ($name)"
   key=$(watch_window_key test:fm-until)
@@ -1707,7 +1744,7 @@ test_silent_recheck_flag_on_absorbs_unchanged_pause() {
   dir=$(silent_recheck_case silent-on on 'paused: rate limit resets, until 2999-01-01T00:00Z, then resuming'); state="$dir/state"
   key=$(watch_window_key test:fm-until)
   before=$(cat "$state/.paused-resurfaced-$key")
-  until_watch "$dir" 240
+  silent_until_watch "$dir" 240
   if ! wait_poll_cycle "$state" "$UNTIL_PID" || ! wait_poll_cycle "$state" "$UNTIL_PID"; then
     reap "$UNTIL_PID"; fail "an unchanged paused recheck woke the supervisor with the flag on: $(cat "$dir/watch.out")"
   fi
@@ -1721,7 +1758,7 @@ test_silent_recheck_flag_on_absorbs_unchanged_pause() {
 test_silent_recheck_flag_off_still_wakes() {
   local dir state
   dir=$(silent_recheck_case silent-off off 'paused: rate limit resets, until 2999-01-01T00:00Z, then resuming'); state="$dir/state"
-  until_watch "$dir" 240
+  silent_until_watch "$dir" 240
   wait_for_exit "$UNTIL_PID" 100 || { reap "$UNTIL_PID"; fail "an unchanged paused recheck did not wake with the flag off"; }
   grep -F 'stale: test:fm-until' "$dir/watch.out" >/dev/null || fail "the recheck wake was not printed with the flag off: $(cat "$dir/watch.out")"
   pass "with paused-recheck-silent absent, the unchanged paused recheck still wakes"
@@ -1731,7 +1768,7 @@ test_silent_recheck_flag_on_wakes_for_an_open_decision() {
   local dir state body
   body=$(printf 'needs-decision [at=%s] [key=open-q]: which option\npaused: rate limit resets, until 2999-01-01T00:00Z, then resuming' "$(date +%s)")
   dir=$(silent_recheck_case silent-open-decision on "$body"); state="$dir/state"
-  until_watch "$dir" 240
+  silent_until_watch "$dir" 240
   wait_for_exit "$UNTIL_PID" 100 || { reap "$UNTIL_PID"; fail "an open decision did not wake an unchanged pause with the flag on"; }
   pass "with paused-recheck-silent on, an open decision still wakes"
 }
@@ -1742,7 +1779,7 @@ test_silent_recheck_flag_on_wakes_for_a_changed_declaration() {
   printf 'paused: a different wait, until 2999-01-01T00:00Z\n' > "$state/until.status"
   set_mtime "$(( $(date +%s) - 500 ))" "$state/until.status"
   printf '%s' "$(seen_sig "$state/until.status")" > "$state/.seen-until_status"
-  until_watch "$dir" 240
+  silent_until_watch "$dir" 240
   wait_for_exit "$UNTIL_PID" 100 || { reap "$UNTIL_PID"; fail "a changed declaration did not wake with the flag on"; }
   pass "with paused-recheck-silent on, a changed declaration still wakes"
 }
@@ -1751,7 +1788,7 @@ test_silent_recheck_flag_on_absorbs_unchanged_pause_for_a_live_ship_agent() {
   local dir state
   dir=$(silent_recheck_case silent-live-ship on 'paused: rate limit resets, until 2999-01-01T00:00Z, then resuming'); state="$dir/state"
   printf 'window=test:fm-until\nkind=ship\nharness=grok\nbackend=tmux\n' > "$state/until.meta"
-  FM_FAKE_TMUX_CURRENT_COMMAND=grok until_watch "$dir" 240
+  FM_FAKE_TMUX_CURRENT_COMMAND=grok silent_until_watch "$dir" 240
   if ! wait_poll_cycle "$state" "$UNTIL_PID" || ! wait_poll_cycle "$state" "$UNTIL_PID"; then
     reap "$UNTIL_PID"; fail "an unchanged paused recheck woke the supervisor for a live ship agent with the flag on: $(cat "$dir/watch.out")"
   fi
@@ -1765,7 +1802,7 @@ test_silent_recheck_flag_on_absorbs_a_ticking_pane_for_a_live_ship_agent() {
   printf 'window=test:fm-until\nkind=ship\nharness=grok\nbackend=tmux\n' > "$state/until.meta"
   printf 'idle, waiting for the reset 12:01\n' > "$dir/pane.txt"
   printf '%s' "$(hash_text 'idle, waiting for the reset 12:01')" > "$state/.hash-$(watch_window_key test:fm-until)"
-  FM_FAKE_TMUX_CURRENT_COMMAND=grok until_watch "$dir" 240
+  FM_FAKE_TMUX_CURRENT_COMMAND=grok silent_until_watch "$dir" 240
   if ! wait_poll_cycle "$state" "$UNTIL_PID" || ! wait_poll_cycle "$state" "$UNTIL_PID"; then
     reap "$UNTIL_PID"; fail "a changed pane on an unchanged paused declaration woke the supervisor with the flag on: $(cat "$dir/watch.out")"
   fi
@@ -1777,7 +1814,7 @@ test_silent_recheck_flag_on_wakes_when_the_agent_exited() {
   local dir state
   dir=$(silent_recheck_case silent-dead on 'paused: rate limit resets, until 2999-01-01T00:00Z, then resuming'); state="$dir/state"
   printf 'window=test:fm-until\nkind=ship\nharness=grok\nbackend=tmux\n' > "$state/until.meta"
-  FM_FAKE_TMUX_CURRENT_COMMAND=zsh until_watch "$dir" 240
+  FM_FAKE_TMUX_CURRENT_COMMAND=zsh silent_until_watch "$dir" 240
   wait_for_exit "$UNTIL_PID" 100 || { reap "$UNTIL_PID"; fail "a paused recheck for an exited agent did not wake with the flag on"; }
   grep -F 'stale: test:fm-until' "$dir/watch.out" >/dev/null || fail "the exited-agent recheck wake was not printed: $(cat "$dir/watch.out")"
   pass "with paused-recheck-silent on, a paused recheck for an exited agent still wakes"
@@ -1787,10 +1824,12 @@ test_silent_recheck_flag_on_wakes_when_declared_time_is_due() {
   local dir state
   dir=$(silent_recheck_fixture silent-due "$(( $(date +%s) - 30 ))" 500); state="$dir/state"
   mkdir -p "$dir/config"; : > "$dir/config/paused-recheck-silent"
-  until_watch "$dir" 240
+  # A navigator, which needs no flag for its silent recheck, still wakes when due.
+  printf 'window=test:fm-until\nkind=secondmate\n' > "$state/until.meta"
+  silent_until_watch "$dir" 240
   wait_for_exit "$UNTIL_PID" 100 || { reap "$UNTIL_PID"; fail "a due declared time did not wake with the flag on"; }
-  grep -F 'declared clearing time has passed' "$dir/watch.out" >/dev/null || fail "the due wake was not the declared-time recheck"
-  pass "with paused-recheck-silent on, a due declared time still wakes"
+  grep -F 'declared clearing time has passed' "$dir/watch.out" >/dev/null || fail "the due wake was not the declared-time recheck: $(cat "$dir/watch.out")"
+  pass "with paused-recheck-silent on, a due declared time still wakes, including for a navigator"
 }
 
 # --- a live worker paused on its own background job --------------------------
@@ -2087,7 +2126,8 @@ fm_test_run \
   test_stale_churn_without_a_captain_call_still_alarms \
   test_failed_wake_append_does_not_arm_the_captain_hold_throttle \
   test_reheld_captain_call_starts_its_own_resurface_window \
-  test_secondmate_paused_resurfaces_in_normal_mode \
+  test_secondmate_paused_recheck_is_silent \
+  test_secondmate_paused_recheck_wakes_for_an_open_decision \
   test_secondmate_captain_held_resurfaces_in_normal_mode \
   test_secondmate_nonpaused_stale_remains_suppressed \
   test_secondmate_unpause_clears_pause_tracking \

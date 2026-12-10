@@ -660,6 +660,9 @@ inbox_steer_busy() {  # <window> <backend> <task> <tail40>
 # Normal retries keep the watcher blocking rather than waking firstmate.
 # Runs for secondmates too: their pane-staleness exemption is about quiet panes
 # being healthy, while an unacknowledged instruction can still be a stuck steer.
+# A secondmate always takes the busy time bound: it reads its inbox only between
+# turns of long routed work, so the poll-count bound would call every mid-turn
+# steer stuck. Dead, missing, and idle-unacknowledged escalations are unchanged.
 inbox_steer_check() {  # <window> <task>
   local w=$1 task=$2 action verb rec count tail40 reason='' ring_rc backend agent_state
   local busy_record busy_since busy_age
@@ -699,7 +702,7 @@ inbox_steer_check() {  # <window> <task>
     else
       read -r count busy_since <<< "$busy_record"
       [ "$count" -gt 0 ] || return 0
-      if [ -f "$CONFIG/task-inbox-busy-bound" ]; then
+      if [ -f "$CONFIG/task-inbox-busy-bound" ] || [ "$(window_kind "$w")" = secondmate ]; then
         busy_age=$(( $(date +%s) - busy_since ))
         if [ "$busy_age" -lt "$BUSY_TURN_MAX_SECS" ]; then return 0; fi
         reason="stale: $w (unread firstmate instruction: stuck-busy after ${busy_age}s and $count consecutive busy-deferred due doorbells; $rec stays unhandled and no doorbell was typed; inspect the worker)"
@@ -2630,16 +2633,20 @@ paused_wait_superseded() {  # <window> <task>
 # 0 when an unchanged paused declaration with no usable declared time is due its
 # recheck and config/paused-recheck-silent says to run it without a wake: the
 # agent is confirmed alive and no decision is open. Advances the throttle marker.
+# A secondmate takes this silent recheck without the flag and from its first
+# recheck: its own home supervises the wait, its declaring status line already
+# woke firstmate, and secondmate liveness owns a dead endpoint.
 # The cheap age and marker reads run first, so the backend probe and the status
 # fold happen only when silence would replace a wake.
 paused_recheck_silent() {  # <window> <statusf> <key> <declaration> <status-age>
-  local win=$1 statusf=$2 key=$3 declaration=$4 age=$5 marker
+  local win=$1 statusf=$2 key=$3 declaration=$4 age=$5 marker secondmate=1
   marker="$STATE/.paused-resurfaced-$key"
-  [ -e "$CONFIG/paused-recheck-silent" ] \
-    && [ "$age" -ge "$PAUSE_RESURFACE_SECS" ] \
-    && [ "$(cat "$marker" 2>/dev/null || true)" = "$declaration" ] \
-    && [ "$(age_of "$marker")" -ge "$PAUSE_RESURFACE_SECS" ] \
-    && { [ "$(window_kind "$win")" = secondmate ] || [ "$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null || true)" = alive ]; } \
+  [ "$age" -ge "$PAUSE_RESURFACE_SECS" ] && [ "$(age_of "$marker")" -ge "$PAUSE_RESURFACE_SECS" ] || return 1
+  [ "$(window_kind "$win")" != secondmate ] || secondmate=0
+  { [ "$secondmate" = 0 ] \
+      || { [ -e "$CONFIG/paused-recheck-silent" ] \
+        && [ "$(cat "$marker" 2>/dev/null || true)" = "$declaration" ] \
+        && [ "$(fm_backend_agent_alive "$(window_backend "$win")" "$win" 2>/dev/null || true)" = alive ]; }; } \
     && [ -z "$(status_own_open_decisions "$statusf")" ] \
     || return 1
   printf '%s' "$declaration" > "$marker"
