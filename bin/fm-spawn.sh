@@ -6808,16 +6808,30 @@ BUSY_GEN=
       stop_entry="\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"$j_stop\"}]}],"
     fi
     hooks_json="\"hooks\":{\"UserPromptSubmit\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"$j_submit\"}]}],${stop_entry}\"StopFailure\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"$j_stopfail\"}]}],\"SessionEnd\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"$j_sessionend\"}]}]}"
+    # switchModelsOnFlag=false answers Claude Code's safeguards model switch
+    # in advance with "stay on the requested model": while the key is unset,
+    # the first safeguards flag parks the session on an interactive "Model
+    # switch" dialog whose highlighted option moves the worker to another
+    # model for good, which firstmate must never choose and cannot answer
+    # without choosing. With the key false the session pauses on the
+    # requested model instead. It rides the same file as the busy hooks: in
+    # a ship or scout worktree that is the local settings file, which every
+    # session started there reads - an fm-spawn launch, an fm-control
+    # relaunch, and a resume Herdr or a person starts without this launch's
+    # flags; a secondmate reads it from its --settings file. The
+    # harness-adapters Claude reference owns the observed dialog and /config
+    # evidence.
+    model_switch_key='"switchModelsOnFlag":false,'
     if [ "$KIND" = secondmate ]; then
       # disableAgentView: see the crewmate __CLAUDESETTINGS__ value below.
       session_keys='"feedbackDrafts":"off","disableAgentView":true,'
       if [ "$KEEP_AI_TRAILERS" != 1 ]; then
         session_keys='"feedbackDrafts":"off","disableAgentView":true,"attribution":{"commit":"","pr":"","sessionUrl":false},'
       fi
-      printf '{%s%s}\n' "$session_keys" "$hooks_json" >"$STATE_REAL/$ID.claude-settings.json"
+      printf '{%s%s%s}\n' "$session_keys" "$model_switch_key" "$hooks_json" >"$STATE_REAL/$ID.claude-settings.json"
     else
       mkdir -p "$WT/.claude"
-      printf '{%s}\n' "$hooks_json" >"$WT/.claude/settings.local.json"
+      printf '{%s%s}\n' "$model_switch_key" "$hooks_json" >"$WT/.claude/settings.local.json"
       exclude_path '.claude/settings.local.json'
     fi
     ;;

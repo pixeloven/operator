@@ -2240,7 +2240,7 @@ EOF
 # Skip the extra scan on ordinary panes without starting a subshell.
 _fm_composer_dialog_candidate() {  # <plain-screen>
   case "$1" in
-    *'Background work is running'*|*'Hooks need review'*|*'Lifecycle hooks from config and'*|*'t trust · esc back'*) return 0 ;;
+    *'Background work is running'*|*'Model switch'*|*'Hooks need review'*|*'Lifecycle hooks from config and'*|*'t trust · esc back'*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -2252,6 +2252,12 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     # Claude Code 2.1.289: /exit while a background shell is still running.
     /^[ \t]*Background work is running[ \t\r]*$/ { claude_heading = 1 }
     claude_heading && /^[ \t]*❯ 1\. Exit and stop tasks[ \t\r]*$/ { claude_selected = 1 }
+
+    # Claude Code 2.1.334: the safeguards model switch. Its third option takes
+    # typed text, so a steer would land as an answer and Enter would submit it.
+    /^[ \t]*☐ Model switch[ \t\r]*$/ { model_switch = 1 }
+    model_switch == 1 && /^[ \t]*(❯ )?1\. Switch automatically[ \t\r]*$/ { model_switch = 2 }
+    model_switch == 2 && /^[ \t]*(❯ )?2\. Stay on [^ \t].*$/ { model_switch = 3 }
 
     # Codex startup consent picker. Any selected option can look like a bare
     # composer; only recognize the numbered choices below the hook count.
@@ -2280,6 +2286,8 @@ _fm_composer_plain_blocking_dialog() {  # <plain-screen> -> dialog name
     END {
       if (claude_selected && last ~ /^[ \t]*Enter to confirm · Esc to cancel[ \t\r]*$/)
         printf "%s", "Claude background-task exit picker"
+      else if (model_switch == 3 && last ~ /^[ \t]*Enter to select · ↑\/↓ to navigate · Esc to cancel[ \t\r]*$/)
+        printf "%s", "Claude safeguards model switch"
       else if (picker == 5 && last ~ /^[ \t]*(enter confirm · esc skip|Press enter to confirm or esc to go back)[ \t\r]*$/)
         printf "%s", "Codex hook review picker"
       else if ((browser == 4 && last ~ /^[ \t]*(t trust all · enter review|enter details) · esc close[ \t\r]*$/) ||

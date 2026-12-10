@@ -691,6 +691,33 @@ test_claude_hooks_stale_incarnation_harmless() {
   pass "claude hook events from a superseded incarnation are rejected without breaking the hook"
 }
 
+# Claude Code parks a session on an interactive "Model switch" dialog the
+# first time its safeguards flag a message while switchModelsOnFlag is unset,
+# and that dialog's highlighted answer moves the worker to another model.
+# The key must be false in the settings file each launch shape actually
+# reads: a ship or scout's worktree local settings, which any later resume in
+# that worktree reads too, and a secondmate's --settings file.
+test_claude_settings_stay_on_the_requested_model() {
+  local rec id=busy-cl-ms out settings case_dir sm_id=sm-claude-ms
+  rec=$(make_spawn_case claude-model-switch claude "$id")
+  read_case_record "$rec"
+  out=$(run_spawn "$HOME_DIR" "$WT_DIR" "$FAKEBIN_DIR" "$id" "$PROJ_DIR")
+  expect_code 0 $? "claude spawn should succeed: $out"
+  settings="$WT_DIR/.claude/settings.local.json"
+  jq -e '.switchModelsOnFlag == false' "$settings" >/dev/null \
+    || fail "a claude worker's local settings must pin switchModelsOnFlag false, got: $(cat "$settings")"
+  jq -e '.hooks.UserPromptSubmit' "$settings" >/dev/null \
+    || fail "the model-switch key must sit beside the busy hooks, not replace them"
+
+  case_dir="$TMP_ROOT/sm-claude-model-switch"
+  out=$(spawn_secondmate_harness "$case_dir" "$sm_id" claude) \
+    || fail "claude secondmate spawn failed: $out"
+  settings="$case_dir/primary/state/$sm_id.claude-settings.json"
+  jq -e '.switchModelsOnFlag == false and .feedbackDrafts == "off" and .hooks.UserPromptSubmit' "$settings" >/dev/null \
+    || fail "a claude secondmate's --settings file must pin switchModelsOnFlag false beside its session keys, got: $(cat "$settings")"
+  pass "claude worker and secondmate settings answer the safeguards model switch with the requested model"
+}
+
 test_codex_unverified_until_a_semantic_source_exists() {
   local rec id=busy-cx-1 out state
   rec=$(make_spawn_case codex-unverified codex "$id")
@@ -1340,6 +1367,7 @@ test_opencode_plugin_applies_events_in_emission_order
 test_opencode_plugin_v2_applies_events_in_emission_order
 test_claude_hooks_semantic_lifecycle
 test_claude_hooks_stale_incarnation_harmless
+test_claude_settings_stay_on_the_requested_model
 test_gemini_hooks_semantic_lifecycle
 test_gemini_hooks_stale_incarnation_harmless
 test_raw_gemini_launch_has_no_semantic_wiring
