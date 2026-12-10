@@ -207,3 +207,7 @@ path	bin/fm-composer-lib.sh	fix	sync	-	the Claude model-switch dialog is a block
 path	tests/fm-busy-adapter-wiring.test.sh	fix	sync	-	regression cases for the Claude model-switch and external-imports parked-dialog classification in bin/fm-busy-lib.sh
 path	tests/fm-busy-state.test.sh	fix	sync	-	regression cases for the Claude model-switch and external-imports parked-dialog classification in bin/fm-busy-lib.sh
 path	tests/fm-composer-lib.test.sh	fix	sync	-	regression cases for refusing to steer into the Claude model-switch dialog in bin/fm-composer-lib.sh
+path	bin/fm-task-inbox-lib.sh	fix	sync	-	a secondmate's stuck-busy steering-inbox alert always waits for the BUSY_TURN_MAX_SECS time bound, so a navigator busy on one long turn does not wake its parent as stuck
+path	.agents/skills/operational-home-layout/SKILL.md	fix	sync	-	config/task-inbox-busy-bound entry says the flag now opts in crewmates only, since secondmates always use the busy time bound in bin/fm-task-inbox-lib.sh
+path	tests/fm-task-inbox.test.sh	fix	sync	-	regression cases for the secondmate busy time bound in bin/fm-task-inbox-lib.sh
+path	tests/fm-watch-triage-pause.test.sh	fix	sync	-	regression cases for silent paused rechecks of a secondmate in bin/fm-watch.sh
