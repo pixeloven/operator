@@ -58,8 +58,9 @@
 # by the caller's delivery guard consume a separate durable consecutive-poll budget,
 # FM_TASK_INBOX_BUSY_MAX. At that bound the same escalation path surfaces a
 # stuck-busy reason without submission. With config/task-inbox-busy-bound present,
-# the watcher instead waits for BUSY_TURN_MAX_SECS since the first consecutive
-# busy-deferred due check; the reason includes elapsed seconds and deferral count.
+# or always for a secondmate window, the watcher instead waits for
+# BUSY_TURN_MAX_SECS since the first consecutive busy-deferred due check; the
+# reason includes elapsed seconds and deferral count.
 # An allowed due check or acknowledgement resets both the count and start time.
 # Legacy two-field busy records start their time bound on the next busy check.
 # fm-busy-lib.sh owns the backend-specific delivery guard.

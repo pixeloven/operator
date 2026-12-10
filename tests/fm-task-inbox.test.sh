@@ -995,6 +995,59 @@ test_watcher_waits_on_busy_pane() {
   pass "watcher: busy deferrals survive restart, escalate once at the bound, and never type"
 }
 
+# A navigator reads its inbox only between turns of long routed work, so a steer
+# that lands mid-turn must not page firstmate after two busy polls. With no
+# config flag it waits out the busy time bound, while a navigator that is wedged
+# busy past that bound, idle without acknowledging, or dead still surfaces once.
+secondmate_steer_case() {  # <name> [capture: busy|idle] -> case dir
+  local dir
+  dir=$(busy_case "$1")
+  fm_write_meta "$dir/state/t1.meta" "window=sess:fm-t1" "kind=secondmate" "harness=grok"
+  [ "${2:-busy}" = busy ] || idle_capture "$dir" > /dev/null
+  printf '%s' "$dir"
+}
+
+test_watcher_secondmate_busy_steer_waits_for_time_bound() {
+  local dir check
+  dir=$(secondmate_steer_case secondmate-busy)
+  [ ! -e "$dir/config" ] || fail "fixture must not arm config/task-inbox-busy-bound"
+  for check in 1 2 3 4 5; do
+    busy_steer_check "$dir" "" 2
+    [ ! -s "$dir/state/.wake-queue" ] \
+      || fail "a busy navigator was called stuck after $check busy polls:"$'\n'"$(cat "$dir/state/.wake-queue")"
+  done
+  [ "$(cut -f2 "$dir/state/t1.inbox/.busy-state")" = 5 ] || fail "the busy navigator's deferrals were not recorded"
+  printf '001.msg\t5\t%s\n' "$(( $(date +%s) - 3601 ))" > "$dir/state/t1.inbox/.busy-state"
+  busy_steer_check "$dir" "" 2
+  grep -q 'stuck-busy after [0-9]*s and 6 consecutive busy-deferred due doorbells' "$dir/state/.wake-queue" \
+    || fail "a navigator busy past the time bound did not surface:"$'\n'"$(cat "$dir/state/.wake-queue" 2>/dev/null)"
+  busy_steer_check "$dir" "" 2
+  [ "$(wc -l < "$dir/state/.wake-queue" | tr -d ' ')" = 1 ] || fail "the busy-bound navigator alert repeated"
+  [ ! -s "$dir/send.log" ] || fail "the watcher typed into a busy navigator"
+  [ -f "$dir/state/t1.inbox/001.msg" ] || fail "the unread navigator steer was lost"
+  pass "watcher: a busy navigator waits out the busy time bound without the flag, then surfaces once"
+}
+
+test_watcher_secondmate_idle_unacknowledged_steer_escalates() {
+  local dir
+  dir=$(secondmate_steer_case secondmate-idle idle)
+  printf '001.msg\t1\t100\n' > "$dir/state/t1.inbox/.ring-state"
+  FM_TASK_INBOX_RING_MAX=1 busy_steer_check "$dir" "$dir/idle.capture" 2
+  [ "$(grep -cF 'still unhandled after 1 doorbell delivery attempts with an idle pane' "$dir/state/.wake-queue" 2>/dev/null)" = 1 ] \
+    || fail "an idle navigator that ignored its doorbell did not surface once:"$'\n'"$(cat "$dir/state/.wake-queue" 2>/dev/null)"
+  pass "watcher: an idle navigator that leaves a rung steer unacknowledged still surfaces"
+}
+
+test_watcher_secondmate_dead_steer_escalates() {
+  local dir
+  dir=$(secondmate_steer_case secondmate-dead)
+  FM_FAKE_TMUX_AGENT=zsh busy_steer_check "$dir" "" 2
+  [ "$(grep -cF "the worker's agent has exited or its endpoint is missing" "$dir/state/.wake-queue" 2>/dev/null)" = 1 ] \
+    || fail "a dead navigator with an unread steer did not surface once:"$'\n'"$(cat "$dir/state/.wake-queue" 2>/dev/null)"
+  [ ! -s "$dir/send.log" ] || fail "the watcher typed into a dead navigator"
+  pass "watcher: a dead navigator with an unread steer still surfaces at once"
+}
+
 test_watcher_busy_bound_poll_loop() {
   local dir state pid i count=0
   dir=$(busy_case busy-bound-loop)
@@ -1572,6 +1625,9 @@ test_fire_and_forget_retry_is_quiet_without_the_flag
 test_ring_ladder_policy
 test_watcher_rerings_idle_pane_quietly
 test_watcher_waits_on_busy_pane
+test_watcher_secondmate_busy_steer_waits_for_time_bound
+test_watcher_secondmate_idle_unacknowledged_steer_escalates
+test_watcher_secondmate_dead_steer_escalates
 test_watcher_busy_bound_poll_loop
 test_watcher_busy_time_bound
 test_watcher_busy_time_bound 60 99
