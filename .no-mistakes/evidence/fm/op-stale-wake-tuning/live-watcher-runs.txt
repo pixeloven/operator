@@ -1,0 +1,108 @@
+# Live fm-watch.sh runs against a disposable lab FM_HOME with a private tmux server
+# base = bin/ from 35e256fc (before change); new = bin/ at a918eb2d (this change)
+# Navigator panes: lab:fm-nav1 busy (argv0 grok, shows Ctrl+c:cancel), lab:fm-nav2 idle alive paused, lab:fm-nav3 shell only (dead)
+
+### steer-base
+== case=steer-base kind=secondmate watcher=$LAB/base/bin window=lab:fm-nav1 ==
+watcher exit=0 (exited: woke main)
+-- watcher stdout (what main would receive):
+stale: lab:fm-nav1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; $LAB/cases/steer-base/state/nav1.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker)
+-- state/.wake-queue:
+1796869762	1	stale	lab:fm-nav1	stale: lab:fm-nav1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; $LAB/cases/steer-base/state/nav1.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker)
+-- triage log tail:
+
+### steer-new
+== case=steer-new kind=secondmate watcher=$WT/bin window=lab:fm-nav1 ==
+watcher exit=124 (still blocking at timeout: no wake)
+-- watcher stdout (what main would receive):
+$WT/bin/fm-backend.sh: line 1172: 19420 Terminated: 15          sleep "$POLL"
+-- state/.wake-queue:
+(empty)
+-- triage log tail:
+
+### steer-bound
+== case=steer-bound kind=secondmate watcher=$WT/bin window=lab:fm-nav1 ==
+watcher exit=0 (exited: woke main)
+-- watcher stdout (what main would receive):
+stale: lab:fm-nav1 (unread firstmate instruction: stuck-busy after 12s and 4 consecutive busy-deferred due doorbells; $LAB/cases/steer-bound/state/nav1.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker)
+-- state/.wake-queue:
+1796869802	1	stale	lab:fm-nav1	stale: lab:fm-nav1 (unread firstmate instruction: stuck-busy after 12s and 4 consecutive busy-deferred due doorbells; $LAB/cases/steer-bound/state/nav1.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker)
+-- triage log tail:
+
+### steer-crew
+== case=steer-crew kind=ship watcher=$WT/bin window=lab:fm-nav1 ==
+watcher exit=0 (exited: woke main)
+-- watcher stdout (what main would receive):
+stale: lab:fm-nav1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; $LAB/cases/steer-crew/state/nav1.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker)
+-- state/.wake-queue:
+1796869794	1	stale	lab:fm-nav1	stale: lab:fm-nav1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; $LAB/cases/steer-crew/state/nav1.inbox/001.msg stays unhandled and no doorbell was typed; inspect the worker)
+-- triage log tail:
+
+### steer-dead
+== case=steer-dead kind=secondmate watcher=$WT/bin window=lab:fm-nav1/2 ==
+watcher exit=0 (exited: woke main)
+-- watcher stdout (what main would receive):
+check: secondmate nav1 auto-relaunch failed after confirmed agent absence on existing endpoint: error: refusing fleet lifecycle from inside a no-mistakes gate worktree (/Users/brian/.no-mistakes/repos/1d049b31b4fb.git)
+-- state/.wake-queue:
+1796869969	1	check	secondmate-relaunch-failed-nav1-1796869968	check: secondmate nav1 auto-relaunch failed after confirmed agent absence on existing endpoint: error: refusing fleet lifecycle from inside a no-mistakes gate worktree (/Users/brian/.no-mistakes/repos/1d049b31b4fb.git)
+-- triage log tail:
+
+### steer-new busy-state after 6 polls
+001.msg	6	1796869757
+
+### pause-base2 (base, after acking the first-sight wake)
+stale: lab:fm-nav2 (paused 21s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+[2026-12-09T18:32:08-0800] absorbed stale (paused, awaiting external, age 9s): lab:fm-nav2
+[2026-12-09T18:32:16-0800] absorbed stale (paused, awaiting external, age 17s): lab:fm-nav2
+
+### pause-new (new, after acking first-sight wake; 80s run, FM_PAUSE_RESURFACE_SECS=20)
+== case=pause-new kind=secondmate watcher=$WT/bin window=lab:fm-nav1/2 ==
+watcher exit=124 (still blocking at timeout: no wake)
+-- watcher stdout (what main would receive):
+$WT/bin/fm-backend.sh: line 1172: 23124 Terminated: 15          sleep "$POLL"
+-- state/.wake-queue:
+-- triage log tail:
+[2026-12-09T18:31:32-0800] absorbed stale (paused, awaiting external, age 72s): lab:fm-nav2
+[2026-12-09T18:31:36-0800] absorbed stale (paused, awaiting external, age 76s): lab:fm-nav2
+[2026-12-09T18:31:40-0800] absorbed stale (paused, awaiting external, age 80s): lab:fm-nav2
+[2026-12-09T18:31:46-0800] absorbed stale (paused, awaiting external, age 86s): lab:fm-nav2
+[2026-12-09T18:31:50-0800] absorbed stale (paused, awaiting external, unchanged declaration rechecked without a wake, age 90s): lab:fm-nav2
+full triage log:
+[2026-12-09T18:30:37-0800] absorbed stale (paused, awaiting external, age 17s): lab:fm-nav2
+[2026-12-09T18:30:45-0800] absorbed stale (paused, awaiting external, unchanged declaration rechecked without a wake, age 25s): lab:fm-nav2
+[2026-12-09T18:30:50-0800] absorbed stale (paused, awaiting external, age 30s): lab:fm-nav2
+[2026-12-09T18:30:54-0800] absorbed stale (paused, awaiting external, age 34s): lab:fm-nav2
+[2026-12-09T18:30:58-0800] absorbed stale (paused, awaiting external, age 38s): lab:fm-nav2
+[2026-12-09T18:31:02-0800] absorbed stale (paused, awaiting external, age 42s): lab:fm-nav2
+[2026-12-09T18:31:06-0800] absorbed stale (paused, awaiting external, unchanged declaration rechecked without a wake, age 46s): lab:fm-nav2
+[2026-12-09T18:31:10-0800] absorbed stale (paused, awaiting external, age 50s): lab:fm-nav2
+[2026-12-09T18:31:15-0800] absorbed stale (paused, awaiting external, age 55s): lab:fm-nav2
+[2026-12-09T18:31:19-0800] absorbed stale (paused, awaiting external, age 59s): lab:fm-nav2
+[2026-12-09T18:31:23-0800] absorbed stale (paused, awaiting external, age 63s): lab:fm-nav2
+[2026-12-09T18:31:28-0800] absorbed stale (paused, awaiting external, unchanged declaration rechecked without a wake, age 68s): lab:fm-nav2
+[2026-12-09T18:31:32-0800] absorbed stale (paused, awaiting external, age 72s): lab:fm-nav2
+[2026-12-09T18:31:36-0800] absorbed stale (paused, awaiting external, age 76s): lab:fm-nav2
+[2026-12-09T18:31:40-0800] absorbed stale (paused, awaiting external, age 80s): lab:fm-nav2
+[2026-12-09T18:31:46-0800] absorbed stale (paused, awaiting external, age 86s): lab:fm-nav2
+[2026-12-09T18:31:50-0800] absorbed stale (paused, awaiting external, unchanged declaration rechecked without a wake, age 90s): lab:fm-nav2
+
+### pause-decision
+== case=pause-decision kind=secondmate watcher=$WT/bin window=lab:fm-nav1/2 ==
+watcher exit=0 (exited: woke main)
+-- watcher stdout (what main would receive):
+stale: lab:fm-nav2 (paused 26s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+-- state/.wake-queue:
+1796869977	3	stale	lab:fm-nav2	stale: lab:fm-nav2 (paused 26s, awaiting external - declared pause, rechecked on a long cadence not a wedge; confirm the wait still holds)
+-- triage log tail:
+[2026-12-09T18:32:49-0800] absorbed stale (paused, awaiting external, age 18s): lab:fm-nav2
+
+### pause-due
+== case=pause-due kind=secondmate watcher=$WT/bin window=lab:fm-nav1/2 ==
+watcher exit=0 (exited: woke main)
+-- watcher stdout (what main would receive):
+stale: lab:fm-nav2 (paused 31s, awaiting external - the declared clearing time has passed, rechecked on a long cadence not a wedge; confirm the wait cleared)
+-- state/.wake-queue:
+1796869982	3	stale	lab:fm-nav2	stale: lab:fm-nav2 (paused 31s, awaiting external - the declared clearing time has passed, rechecked on a long cadence not a wedge; confirm the wait cleared)
+-- triage log tail:
+[2026-12-09T18:32:49-0800] absorbed stale (paused until 11s from now, declared time not reached): lab:fm-nav2
+[2026-12-09T18:32:57-0800] absorbed stale (paused, declared time beyond recheck cadence, unchanged declaration rechecked without a wake, age 26s): lab:fm-nav2

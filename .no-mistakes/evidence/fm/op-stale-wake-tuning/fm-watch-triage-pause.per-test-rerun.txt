@@ -1,0 +1,25 @@
+ok - a confirmed park record keeps a declared wait quiet
+ok - a declared wait naming a near-future until time stays quiet until that time
+ok - a declared wait whose until time has passed is rechecked at once, then held to the cadence
+ok - a fresh overdue marker survives reconciliation and closes when the worker resumes
+ok - a pending park record still lets an overdue declared wait reach the supervisor
+ok - a reused task id with fresh working status does not inherit overdue pause state
+ok - a wrong-year declared time cannot silence the watcher beyond the recheck cadence
+ok - an open overdue decision suppresses terminal stale wakes caused only by pane display churn
+ok - busy overdue decisions suppress wedge alerts until a worker event, then restore ordinary tracking
+ok - malformed dated pauses remain on bounded recheck
+ok - overdue publication reconciles resumes before or after the blocker append without a stale alert
+ok - the undated bound uses the pause timestamp and rejects zero
+ok - undated pauses stay quiet through the bound and close their overdue decision on resume
+ok - until set to a background job's timeout rechecks the worker paused on it once the job must have ended
+ok - with config/pause-ceiling, a dated pause past its ceiling opens one keyed decision that a worker event closes
+ok - with paused-recheck-silent absent, the unchanged paused recheck still wakes
+ok - with paused-recheck-silent on, a changed declaration still wakes
+ok - with paused-recheck-silent on, a due declared time still wakes, including for a navigator
+ok - with paused-recheck-silent on, a paused recheck for an exited agent still wakes
+ok - with paused-recheck-silent on, a ticking pane on an unchanged paused declaration is silent
+ok - with paused-recheck-silent on, an open decision still wakes
+ok - with paused-recheck-silent on, an unchanged paused declaration is rechecked without a wake
+ok - with paused-recheck-silent on, an unchanged paused recheck for a live ship agent is silent
+ok - without config/pause-ceiling an old pause keeps the plain recheck and opens no decision
+ok - without until, a worker paused on its own ended background job is not rechecked inside the cadence
